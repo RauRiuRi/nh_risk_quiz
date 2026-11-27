@@ -1,0 +1,2047 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#2f6bff">
+<title>리스크관리 적응형 퀴즈 · 농협 리스크관리전문역 6기</title>
+<style>
+  /* ============ 테마 변수 ============ */
+  :root{
+    --bg:#eef2f9; --bg2:#f8fafd; --card:#ffffff; --ink:#111a28; --sub:#5f6d82;
+    --line:#e2e8f2; --brand:#2f6bff; --brand2:#5b8cff; --brand-soft:#e9f0ff; --brand-ink:#ffffff;
+    --ok:#0f9d58; --ok-bg:#e9f7ef; --ok-line:#b9e6cb;
+    --bad:#e5484d; --bad-bg:#fdecec; --bad-line:#f6c5c6;
+    --warn:#a86400; --warn-bg:#fff5e3; --warn-line:#f3ddb4;
+    --shadow:0 10px 28px rgba(17,26,40,.08); --shadow-sm:0 2px 8px rgba(17,26,40,.06);
+    --radius:20px;
+  }
+  [data-theme="dark"]{
+    --bg:#0b1020; --bg2:#0e1526; --card:#151d2f; --ink:#eaf0fa; --sub:#9aa8c0;
+    --line:#25314b; --brand:#5b8cff; --brand2:#7aa2ff; --brand-soft:#1a2744; --brand-ink:#08111f;
+    --ok:#43d98a; --ok-bg:#0f2a1d; --ok-line:#1e5a3c;
+    --bad:#ff7075; --bad-bg:#2b1418; --bad-line:#6b2a30;
+    --warn:#ffc46b; --warn-bg:#2a2113; --warn-line:#5c471f;
+    --shadow:0 10px 28px rgba(0,0,0,.45); --shadow-sm:0 2px 8px rgba(0,0,0,.35);
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  html,body{margin:0; padding:0;}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Pretendard","Malgun Gothic","Noto Sans KR",system-ui,sans-serif;
+    background:var(--bg); color:var(--ink); line-height:1.5; font-size:16px;
+    min-height:100vh; overflow-x:hidden;
+    background-image:radial-gradient(120% 60% at 50% 0%, var(--bg2) 0%, var(--bg) 55%);
+    background-attachment:fixed;
+    -webkit-font-smoothing:antialiased;
+  }
+  .app{max-width:470px; margin:0 auto; padding:0 16px calc(28px + env(safe-area-inset-bottom));}
+  .screen{display:none;}
+  .screen.active{display:block; animation:fade .18s ease;}
+  @keyframes fade{from{opacity:0; transform:translateY(6px)} to{opacity:1; transform:none}}
+
+  /* ============ 공통 부품 ============ */
+  .pill{display:inline-flex; align-items:center; gap:4px; padding:2px 8px; border-radius:999px;
+    font-size:11px; font-weight:700; letter-spacing:-.2px; white-space:nowrap;}
+  .pill.new{background:var(--brand-soft); color:var(--brand);}
+  .pill.wrong{background:var(--bad-bg); color:var(--bad);}
+  .pill.once{background:var(--warn-bg); color:var(--warn);}
+  .pill.master{background:var(--ok-bg); color:var(--ok);}
+  .pill.gray{background:var(--line); color:var(--sub);}
+  .pill.real{background:var(--brand-soft); color:var(--brand);}
+  .btn{
+    appearance:none; border:none; width:100%; border-radius:16px; padding:15px 16px;
+    font-family:inherit; font-size:16px; font-weight:800; letter-spacing:-.3px; cursor:pointer;
+    display:flex; align-items:center; justify-content:center; gap:8px; min-height:54px;
+    background:var(--card); color:var(--ink); border:1.5px solid var(--line);
+    transition:transform .08s ease, filter .15s ease, background .15s ease;
+  }
+  .btn:active{transform:scale(.985);}
+  .btn.primary{background:linear-gradient(135deg,var(--brand) 0%,var(--brand2) 100%); color:#fff; border-color:transparent;
+    box-shadow:0 8px 20px rgba(47,107,255,.28);}
+  [data-theme="dark"] .btn.primary{color:#08111f;}
+  .btn.primary.alt{background:linear-gradient(135deg,#ff8a3d,#ff6b6b); box-shadow:0 8px 20px rgba(255,107,107,.26); color:#fff;}
+  .btn.ghost{background:transparent;}
+  .btn.small{min-height:44px; font-size:14px; padding:10px 12px; border-radius:12px;}
+  .btn:disabled{opacity:.45; cursor:default;}
+  .card{background:var(--card); border-radius:var(--radius); box-shadow:var(--shadow); border:1px solid var(--line);}
+  .muted{color:var(--sub);}
+  .hr{height:1px; background:var(--line); border:0; margin:14px 0;}
+
+  /* ============ 홈 ============ */
+  .hero{padding:22px 4px 6px;}
+  .hero-top{display:flex; align-items:flex-start; justify-content:space-between; gap:10px;}
+  .eyebrow{font-size:12px; font-weight:700; color:var(--brand); letter-spacing:-.2px; margin-bottom:6px;}
+  h1{margin:0; font-size:29px; line-height:1.22; letter-spacing:-1px; font-weight:900;}
+  .theme-btn{width:44px; height:44px; min-height:44px; padding:0; border-radius:14px; font-size:19px;
+    background:var(--card); border:1px solid var(--line); box-shadow:var(--shadow-sm); cursor:pointer;}
+  .hero-sub{margin:8px 0 0; font-size:13.5px; color:var(--sub); letter-spacing:-.2px;}
+
+  .master-card{margin-top:16px; padding:18px; display:flex; align-items:center; gap:18px;}
+  .ring-wrap{position:relative; width:104px; height:104px; flex:0 0 104px;}
+  .ring{width:104px; height:104px; transform:rotate(-90deg);}
+  .ring-bg{fill:none; stroke:var(--line); stroke-width:10;}
+  .ring-fg{fill:none; stroke:url(#g1); stroke-width:10; stroke-linecap:round; transition:stroke-dashoffset .6s ease;}
+  .ring-label{position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center;}
+  .ring-label b{font-size:23px; letter-spacing:-1px; font-weight:900;}
+  .ring-label span{font-size:11px; color:var(--sub); font-weight:700;}
+  .master-info{flex:1; min-width:0;}
+  .master-info h2{margin:0 0 4px; font-size:16px; letter-spacing:-.4px;}
+  .master-info p{margin:0; font-size:12.5px; color:var(--sub); letter-spacing:-.2px;}
+  .stat-row{display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-top:12px;}
+  .stat{background:var(--bg2); border:1px solid var(--line); border-radius:12px; padding:9px 10px; text-align:center;}
+  .stat b{display:block; font-size:16px; letter-spacing:-.5px;}
+  .stat span{font-size:10.5px; color:var(--sub); font-weight:700; white-space:nowrap; letter-spacing:-.4px;}
+
+  .actions{display:grid; gap:10px; margin-top:16px;}
+  .action-note{font-size:11.5px; color:var(--sub); text-align:center; margin:-2px 0 2px; letter-spacing:-.2px;}
+
+  .section-title{display:flex; align-items:baseline; justify-content:space-between; margin:22px 2px 10px;}
+  .section-title h3{margin:0; font-size:15px; letter-spacing:-.4px;}
+  .section-title span{font-size:11.5px; color:var(--sub);}
+
+  .subjects{display:grid; gap:10px;}
+  .subject{width:100%; text-align:left; padding:14px; border-radius:16px; background:var(--card);
+    border:1px solid var(--line); box-shadow:var(--shadow-sm); cursor:pointer; font-family:inherit; color:var(--ink);}
+  .subject:active{transform:scale(.99);}
+  .subject.locked{opacity:.72; cursor:default;}
+  .subject-top{display:flex; align-items:center; justify-content:space-between; gap:8px;}
+  .subject-name{font-size:14.5px; font-weight:800; letter-spacing:-.4px; display:flex; align-items:center; gap:6px;}
+  .subject-meta{font-size:11.5px; color:var(--sub); margin-top:3px; letter-spacing:-.2px;}
+  .bar{height:7px; border-radius:99px; background:var(--line); overflow:hidden; margin-top:10px;}
+  .bar i{display:block; height:100%; border-radius:99px; background:linear-gradient(90deg,var(--brand),var(--brand2)); transition:width .5s ease;}
+  .bar.locked-bar i{background:var(--sub);}
+
+  .engine-card{margin-top:18px; padding:14px 16px; border-radius:16px; background:var(--brand-soft); border:1px solid transparent;}
+  .engine-card h4{margin:0 0 6px; font-size:12.5px; color:var(--brand); letter-spacing:-.2px;}
+  .engine-card ul{margin:0; padding-left:16px; font-size:12.5px; color:var(--ink); letter-spacing:-.2px;}
+  .engine-card li{margin:2px 0;}
+  .tools{display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px; margin-top:14px;}
+  .tools .btn{font-size:13px; font-weight:700; flex-direction:column; gap:3px; min-height:64px; padding:10px 6px; border-radius:14px;}
+  .tools .btn i{font-size:18px; font-style:normal;}
+  .footnote{margin:18px 4px 0; font-size:11.5px; color:var(--sub); text-align:center; letter-spacing:-.2px; line-height:1.6;}
+
+  /* ============ 퀴즈 ============ */
+  .quiz-top{position:sticky; top:0; z-index:20; padding:10px 0 8px; background:linear-gradient(var(--bg) 72%, transparent);}
+  .quiz-top-inner{display:flex; align-items:center; gap:10px;}
+  .icon-btn{width:42px; height:42px; min-height:42px; padding:0; border-radius:12px; font-size:18px; background:var(--card);
+    border:1px solid var(--line); box-shadow:var(--shadow-sm); cursor:pointer; color:var(--ink); flex:0 0 42px;}
+  .quiz-meta{flex:1; min-width:0;}
+  .quiz-meta .line1{font-size:12px; font-weight:800; color:var(--brand); letter-spacing:-.3px;
+    white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+  .quiz-meta .line2{font-size:11px; color:var(--sub); letter-spacing:-.2px;}
+  .quiz-count{font-size:13px; font-weight:900; letter-spacing:-.4px; font-variant-numeric:tabular-nums;}
+  .progress{height:6px; border-radius:99px; background:var(--line); overflow:hidden; margin-top:8px;}
+  .progress i{display:block; height:100%; background:linear-gradient(90deg,var(--brand),var(--brand2)); border-radius:99px; transition:width .35s ease;}
+
+  .qcard{margin-top:6px; padding:18px 16px 16px; border-radius:22px; background:var(--card); border:1px solid var(--line); box-shadow:var(--shadow);}
+  .qbadges{display:flex; align-items:center; gap:6px; flex-wrap:wrap; margin-bottom:12px;}
+  .qstem{font-size:17px; font-weight:800; line-height:1.52; letter-spacing:-.45px; white-space:pre-line;}
+  .qstem .hl{color:var(--brand);}
+  .qdata{margin-top:11px; padding:11px 12px; background:var(--bg2); border:1px dashed var(--line);
+    border-radius:12px; font-size:14px; font-weight:600; color:var(--sub); line-height:1.6; letter-spacing:-.2px; white-space:pre-line;}
+  .opts{display:grid; gap:9px; margin-top:16px;}
+  .opt{display:flex; align-items:flex-start; gap:10px; width:100%; text-align:left; padding:13px 13px;
+    border-radius:14px; border:1.5px solid var(--line); background:var(--card); color:var(--ink);
+    font-family:inherit; font-size:14.5px; line-height:1.45; letter-spacing:-.3px; cursor:pointer; min-height:54px;
+    transition:border-color .15s ease, background .15s ease, transform .08s ease;}
+  .opt:active{transform:scale(.995);}
+  .opt .num{flex:0 0 24px; height:24px; border-radius:8px; background:var(--bg2); border:1px solid var(--line);
+    display:flex; align-items:center; justify-content:center; font-size:12px; font-weight:800; color:var(--sub); margin-top:1px;}
+  .opt .txt{flex:1;}
+  .opt.correct{border-color:var(--ok); background:var(--ok-bg);}
+  .opt.correct .num{background:var(--ok); color:#fff; border-color:var(--ok);}
+  .opt.wrong{border-color:var(--bad); background:var(--bad-bg);}
+  .opt.wrong .num{background:var(--bad); color:#fff; border-color:var(--bad);}
+  .opt.picked{border-style:dashed;}
+  .opt[disabled]{cursor:default;}
+  .ox-grid{display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:16px;}
+  .ox-btn{min-height:96px; border-radius:18px; border:1.5px solid var(--line); background:var(--card); cursor:pointer;
+    display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; color:var(--ink);
+    font-family:inherit; transition:border-color .15s, background .15s, transform .08s;}
+  .ox-btn:active{transform:scale(.99);}
+  .ox-btn b{font-size:34px; line-height:1; font-weight:900; letter-spacing:-1px;}
+  .ox-btn span{font-size:11.5px; color:var(--sub); font-weight:700;}
+  .ox-btn.correct{border-color:var(--ok); background:var(--ok-bg); color:var(--ok);}
+  .ox-btn.wrong{border-color:var(--bad); background:var(--bad-bg); color:var(--bad);}
+  .ox-btn[disabled]{cursor:default;}
+
+  .fb{margin-top:14px; padding:14px; border-radius:16px; border:1px solid var(--line); animation:fade .2s ease;}
+  .fb.ok{background:var(--ok-bg); border-color:var(--ok-line);}
+  .fb.no{background:var(--bad-bg); border-color:var(--bad-line);}
+  .fb-head{display:flex; align-items:center; gap:8px; font-weight:900; letter-spacing:-.4px; font-size:15px; flex-wrap:wrap;}
+  .fb.ok .fb-head{color:var(--ok);}
+  .fb.no .fb-head{color:var(--bad);}
+  .fb-icon{width:24px; height:24px; border-radius:50%; display:flex; align-items:center; justify-content:center;
+    font-size:13px; color:#fff; flex:0 0 24px;}
+  .fb.ok .fb-icon{background:var(--ok);}
+  .fb.no .fb-icon{background:var(--bad);}
+  .fb-answer{font-size:13.5px; font-weight:800; color:var(--ink); margin:8px 0 0; letter-spacing:-.3px;}
+  .fb-exp{font-size:13.5px; color:var(--ink); margin:8px 0 0; letter-spacing:-.3px; line-height:1.6;}
+  .fb-point{font-size:12px; margin-top:9px; padding-top:9px; border-top:1px dashed rgba(127,127,127,.28); color:var(--sub); letter-spacing:-.2px;}
+  .fb-note{font-size:11.5px; margin-top:6px; color:var(--sub); letter-spacing:-.2px;}
+  .fb.master-note{background:var(--brand-soft); border-color:transparent; margin-top:10px; padding:10px 14px;
+    font-size:12.5px; color:var(--brand); font-weight:700; letter-spacing:-.2px;}
+  .quiz-actions{display:grid; gap:8px; margin-top:12px;}
+  .quiz-actions .row{display:grid; grid-template-columns:1fr 1fr; gap:8px;}
+
+  /* ============ 결과 ============ */
+  .result-wrap{padding:26px 0 0; text-align:center;}
+  .result-emoji{font-size:52px; line-height:1;}
+  .result-wrap h2{margin:10px 0 2px; font-size:24px; letter-spacing:-.8px;}
+  .result-wrap p.sub{margin:0; color:var(--sub); font-size:13px; letter-spacing:-.2px;}
+  .result-card{margin-top:18px; padding:16px; text-align:left;}
+  .result-big{display:flex; align-items:baseline; justify-content:center; gap:6px; margin:4px 0 10px;}
+  .result-big b{font-size:44px; letter-spacing:-2px; font-weight:900; line-height:1;}
+  .result-big span{font-size:16px; font-weight:800; color:var(--sub);}
+  .result-grid{display:grid; grid-template-columns:repeat(3,1fr); gap:8px;}
+  .review-list{margin-top:14px; display:grid; gap:6px;}
+  .review-item{display:flex; gap:8px; align-items:flex-start; font-size:12.5px; color:var(--sub);
+    padding:8px 10px; background:var(--bg2); border-radius:10px; letter-spacing:-.2px;}
+  .review-item b{color:var(--ink); font-weight:700;}
+
+  /* ============ 오답노트 / 설정 ============ */
+  .sub-head{display:flex; align-items:center; gap:10px; padding:16px 0 12px;}
+  .sub-head h2{margin:0; font-size:19px; letter-spacing:-.6px; flex:1;}
+  .note-list{display:grid; gap:8px;}
+  .note-item{padding:12px 13px; border-radius:14px; background:var(--card); border:1px solid var(--line); box-shadow:var(--shadow-sm);}
+  .note-item .row{display:flex; align-items:center; justify-content:space-between; gap:8px;}
+  .note-item .q{font-size:13px; font-weight:700; letter-spacing:-.3px; margin-top:6px; line-height:1.45;
+    display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden;}
+  .note-item .meta{font-size:11px; color:var(--sub); margin-top:4px;}
+  .empty{padding:34px 16px; text-align:center; color:var(--sub); font-size:13px; line-height:1.7;}
+
+  .set-group{padding:14px 15px; margin-bottom:10px;}
+  .set-group h4{margin:0 0 10px; font-size:13px; color:var(--sub); letter-spacing:-.2px;}
+  .set-row{display:flex; align-items:center; justify-content:space-between; gap:12px; padding:9px 0;}
+  .set-row + .set-row{border-top:1px solid var(--line);}
+  .set-row .label{font-size:14px; font-weight:700; letter-spacing:-.3px;}
+  .set-row .desc{font-size:11.5px; color:var(--sub); margin-top:2px; letter-spacing:-.2px;}
+  .seg{display:inline-flex; background:var(--bg2); border:1px solid var(--line); border-radius:11px; padding:3px; gap:2px;}
+  .seg button{border:none; background:transparent; color:var(--sub); font-family:inherit; font-size:12px; font-weight:800;
+    padding:7px 10px; border-radius:8px; cursor:pointer; letter-spacing:-.2px;}
+  .seg button.on{background:var(--card); color:var(--ink); box-shadow:var(--shadow-sm);}
+  select.sel{font-family:inherit; font-size:13px; font-weight:700; color:var(--ink); background:var(--bg2);
+    border:1px solid var(--line); border-radius:10px; padding:9px 10px;}
+  .switch{position:relative; width:50px; height:30px; flex:0 0 50px;}
+  .switch input{position:absolute; opacity:0; width:100%; height:100%; margin:0; cursor:pointer; z-index:2;}
+  .switch i{position:absolute; inset:0; background:var(--line); border-radius:99px; transition:background .2s;}
+  .switch i:after{content:""; position:absolute; width:24px; height:24px; border-radius:50%; background:#fff;
+    top:3px; left:3px; transition:transform .2s; box-shadow:0 1px 4px rgba(0,0,0,.2);}
+  .switch input:checked + i{background:var(--brand);}
+  .switch input:checked + i:after{transform:translateX(20px);}
+  .code-note{font-size:11.5px; color:var(--sub); line-height:1.7; letter-spacing:-.2px;
+    background:var(--bg2); border:1px dashed var(--line); border-radius:12px; padding:10px 12px; margin-top:8px;}
+  .code-note code{font-size:11px; background:var(--line); padding:1px 4px; border-radius:4px;}
+
+  /* ============ 토스트 ============ */
+  #toast{position:fixed; left:50%; bottom:calc(24px + env(safe-area-inset-bottom)); transform:translate(-50%,20px);
+    background:rgba(20,28,44,.94); color:#fff; font-size:13px; font-weight:700; letter-spacing:-.2px;
+    padding:11px 16px; border-radius:12px; opacity:0; pointer-events:none; transition:opacity .2s, transform .2s;
+    z-index:99; max-width:88vw; text-align:center; box-shadow:0 8px 24px rgba(0,0,0,.3);}
+  #toast.show{opacity:1; transform:translate(-50%,0);}
+
+  @media (min-width:520px){
+    body{padding-top:10px;}
+    .app{padding:0 20px 40px;}
+  }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- ================= 홈 ================= -->
+  <section id="screen-home" class="screen active">
+    <div class="hero">
+      <div class="hero-top">
+        <div>
+          <div class="eyebrow">농협 리스크관리전문역 과정 6기 · 1주차</div>
+          <h1>리스크관리<br>적응형 퀴즈</h1>
+        </div>
+        <button class="theme-btn" id="themeBtn" title="화면 모드 바꾸기">🌙</button>
+      </div>
+      <p class="hero-sub">틀린 문제는 3~5문제 뒤에 다시 나옵니다 · 연속 2정답이면 마스터</p>
+    </div>
+
+    <div class="card master-card">
+      <div class="ring-wrap">
+        <svg class="ring" viewBox="0 0 120 120" aria-hidden="true">
+          <defs>
+            <linearGradient id="g1" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#2f6bff"/><stop offset="100%" stop-color="#7aa2ff"/>
+            </linearGradient>
+          </defs>
+          <circle class="ring-bg" cx="60" cy="60" r="52"></circle>
+          <circle class="ring-fg" id="ringFg" cx="60" cy="60" r="52"></circle>
+        </svg>
+        <div class="ring-label"><b id="masterPct">0%</b><span>마스터율</span></div>
+      </div>
+      <div class="master-info">
+        <h2>오늘도 한 바퀴 돌려볼까요?</h2>
+        <p id="masterLine">마스터 0 / 0 문항</p>
+        <div class="stat-row">
+          <div class="stat"><b id="statTotal">0</b><span>총 문항</span></div>
+          <div class="stat"><b id="statWrong">0</b><span>오답 대기</span></div>
+          <div class="stat"><b id="statToday">0</b><span>오늘 푼 문제</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="actions">
+      <button class="btn primary" id="startMix">▶ 오늘의 학습 시작 <span id="mixCount" style="opacity:.8;font-weight:700;font-size:13px">10문항</span></button>
+      <p class="action-note" id="mixNote">새 문제 → 복습 → 마스터 순으로 골고루 출제돼요</p>
+      <button class="btn" id="startWrong">🎯 오답 집중 모드 <span class="pill wrong" id="wrongBadge">0</span></button>
+      <button class="btn ghost" id="startCalc">🧮 계산 문제 랜덤 연습</button>
+    </div>
+
+    <div class="section-title">
+      <h3>과목별 학습</h3><span>1주차 3과목 탑재 · 2주차 대기</span>
+    </div>
+    <div class="subjects" id="subjectList"></div>
+
+    <div class="engine-card">
+      <h4>이 앱은 이렇게 굴러갑니다</h4>
+      <ul>
+        <li><b>오답 반복 큐</b> — 틀린 문제는 3~5문제 뒤 자동 재출제</li>
+        <li><b>연속 2정답</b> — 틀린 문제도 두 번 맞히면 마스터(졸업)</li>
+        <li><b>보기 셔플</b> — 4지선다는 매번 순서와 번호가 새로 매겨짐</li>
+        <li><b>변형 세트</b> — 같은 개념을 선다형 ↔ O/X로 바꿔 출제</li>
+        <li><b>계산 템플릿</b> — 숫자가 매번 새로 생성되는 계산 문제</li>
+      </ul>
+    </div>
+
+    <div class="tools">
+      <button class="btn" id="openNote"><i>📕</i>오답 노트</button>
+      <button class="btn" id="openSettings"><i>⚙️</i>설정·백업</button>
+      <button class="btn" id="openHelp"><i>❓</i>사용법</button>
+    </div>
+
+    <p class="footnote" id="footNote">2주차 교재 사진·녹음을 주시면 과목과 문항을 바로 추가해 드려요.<br>(교재/녹음 추가 대기 중)</p>
+  </section>
+
+  <!-- ================= 퀴즈 ================= -->
+  <section id="screen-quiz" class="screen">
+    <div class="quiz-top">
+      <div class="quiz-top-inner">
+        <button class="icon-btn" id="quizBack" aria-label="홈으로">←</button>
+        <div class="quiz-meta">
+          <div class="line1" id="quizSubject">과목</div>
+          <div class="line2" id="quizMode">적응형 학습</div>
+        </div>
+        <div class="quiz-count" id="quizCount">1 / 10</div>
+      </div>
+      <div class="progress"><i id="quizBar" style="width:0%"></i></div>
+    </div>
+
+    <div class="qcard">
+      <div class="qbadges" id="qBadges"></div>
+      <div class="qstem" id="qStem"></div>
+      <div id="qOptions"></div>
+      <div id="qFeedback" aria-live="polite"></div>
+      <div class="quiz-actions" id="qActions"></div>
+    </div>
+
+    <p class="footnote" id="quizFoot">정답률 0% · 마스터 0%</p>
+  </section>
+
+  <!-- ================= 결과 ================= -->
+  <section id="screen-result" class="screen">
+    <div class="result-wrap">
+      <div class="result-emoji" id="resultEmoji">🎉</div>
+      <h2 id="resultTitle">한 세션 완료!</h2>
+      <p class="sub" id="resultSub">수고했어요</p>
+    </div>
+    <div class="card result-card">
+      <div class="result-big"><b id="resultPct">0%</b><span>정답률</span></div>
+      <div class="result-grid">
+        <div class="stat"><b id="resultCount">0</b><span>푼 문항</span></div>
+        <div class="stat"><b id="resultRight">0</b><span>정답</span></div>
+        <div class="stat"><b id="resultMaster">0</b><span>새 마스터</span></div>
+      </div>
+      <div id="resultReview"></div>
+    </div>
+    <div class="actions" style="margin-top:16px">
+      <button class="btn primary" id="againBtn">한 세션 더</button>
+      <div class="quiz-actions"><div class="row">
+        <button class="btn small" id="resultWrongBtn">오답 집중</button>
+        <button class="btn small" id="resultHomeBtn">홈으로</button>
+      </div></div>
+    </div>
+  </section>
+
+  <!-- ================= 오답 노트 ================= -->
+  <section id="screen-note" class="screen">
+    <div class="sub-head">
+      <button class="icon-btn" data-home="1" aria-label="홈으로">←</button>
+      <h2>오답 노트</h2>
+      <span class="pill wrong" id="noteBadge">0</span>
+    </div>
+    <div class="actions" style="margin-top:0; margin-bottom:14px">
+      <button class="btn primary alt" id="noteStart">🎯 이 오답들로 집중 학습</button>
+    </div>
+    <div class="note-list" id="noteList"></div>
+    <p class="footnote">연속 2번 맞히면 마스터가 되어 이 목록에서 빠져요.</p>
+  </section>
+
+  <!-- ================= 설정 ================= -->
+  <section id="screen-settings" class="screen">
+    <div class="sub-head">
+      <button class="icon-btn" data-home="1" aria-label="홈으로">←</button>
+      <h2>설정 · 백업</h2>
+    </div>
+
+    <div class="card set-group">
+      <h4>화면</h4>
+      <div class="set-row">
+        <div><div class="label">테마</div><div class="desc">자동은 폰 설정을 따라가요</div></div>
+        <div class="seg" id="themeSeg">
+          <button data-theme="auto">자동</button>
+          <button data-theme="light">라이트</button>
+          <button data-theme="dark">다크</button>
+        </div>
+      </div>
+      <div class="set-row">
+        <div><div class="label">한 세션 문항 수</div><div class="desc">오늘의 학습·과목 학습에 적용</div></div>
+        <select class="sel" id="sizeSel">
+          <option value="5">5문항</option>
+          <option value="10">10문항</option>
+          <option value="15">15문항</option>
+          <option value="20">20문항</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="card set-group">
+      <h4>변형 엔진</h4>
+      <div class="set-row">
+        <div><div class="label">변형 순환</div><div class="desc">같은 문제를 2번 이상 볼 땐 같은 개념의 다른 변형 문제로</div></div>
+        <label class="switch"><input type="checkbox" id="variantToggle"><i></i></label>
+      </div>
+    </div>
+
+    <div class="card set-group">
+      <h4>학습 기록</h4>
+      <div class="set-row">
+        <div><div class="label">기록 백업</div><div class="desc">진도·오답·마스터 상태를 JSON 파일로 저장</div></div>
+        <button class="btn small" id="backupBtn" style="width:auto">내보내기</button>
+      </div>
+      <div class="set-row">
+        <div><div class="label">기록 복원</div><div class="desc">백업한 JSON 파일 불러오기</div></div>
+        <button class="btn small" id="restoreBtn" style="width:auto">불러오기</button>
+      </div>
+      <div class="set-row">
+        <div><div class="label">진도 초기화</div><div class="desc">모든 학습 기록을 지우고 신규 상태로</div></div>
+        <button class="btn small" id="resetBtn" style="width:auto; color:var(--bad)">초기화</button>
+      </div>
+    </div>
+
+    <div class="card set-group">
+      <h4>문항 추가</h4>
+      <div class="set-row">
+        <div><div class="label">문제 JSON 불러오기</div><div class="desc">다음 주 교재 문제를 JSON으로 넣을 수 있어요</div></div>
+        <button class="btn small" id="addQBtn" style="width:auto">파일 선택</button>
+      </div>
+      <div class="code-note">
+        형식: <code>{"questions":[{"subject":"s4","id":"s4-01","concept":"c1","type":"mc","page":"p.1","stem":"문제","options":["보기1","보기2","보기3","보기4"],"answer":1,"explain":"해설","point":"교재 포인트"}]}</code><br>
+        <code>type</code>은 <code>mc</code>(선다형)·<code>ox</code>(진위형), <code>answer</code>는 0부터 시작하는 번호예요. 새 과목은 <code>subjects</code> 배열로 함께 넣으면 됩니다.
+      </div>
+    </div>
+
+    <div class="card set-group">
+      <h4>교재·녹음</h4>
+      <div class="set-row">
+        <div><div class="label">2주차 대기 중</div><div class="desc">신용평가모형 등 새 과목은 교재 사진·녹음을 주시면 바로 추가됩니다</div></div>
+      </div>
+    </div>
+
+    <input type="file" id="fileRestore" accept="application/json,.json" style="display:none">
+    <input type="file" id="fileQuestions" accept="application/json,.json" style="display:none">
+    <p class="footnote" id="storageNote">리스크관리 적응형 퀴즈 v1.0 · 1주차 3과목 탑재<br>학습 기록은 이 기기 브라우저에만 저장됩니다.</p>
+  </section>
+
+  <!-- ================= 사용법 ================= -->
+  <section id="screen-help" class="screen">
+    <div class="sub-head">
+      <button class="icon-btn" data-home="1" aria-label="홈으로">←</button>
+      <h2>사용법</h2>
+    </div>
+    <div class="card set-group">
+      <h4>기본 흐름</h4>
+      <p style="font-size:13.5px; margin:0 0 10px; line-height:1.7; letter-spacing:-.3px">
+        <b>오늘의 학습</b>을 누르면 새 문제·복습 문제가 섞여 나옵니다. 보기를 고르면 바로 정답과 해설이 뜨고,
+        틀린 문제는 <b>3~5문제 뒤에 자동으로 다시</b> 나옵니다. 한 번 틀린 문제는 <b>연속 2번</b> 맞혀야
+        <b>마스터</b>가 됩니다. 그 전까지는 오답 대기로 남아요.
+      </p>
+      <p style="font-size:13.5px; margin:0; line-height:1.7; letter-spacing:-.3px">
+        <b>오답 집중 모드</b>는 틀렸거나 아직 마스터하지 못한 문제만 끝없이 돌립니다.
+        시험 전날 밤에 이걸 쓰면 됩니다.
+      </p>
+    </div>
+    <div class="card set-group">
+      <h4>매번 다른 문제처럼</h4>
+      <p style="font-size:13.5px; margin:0; line-height:1.75; letter-spacing:-.3px">
+        · 4지선다는 <b>보기 순서와 번호가 매번 섞입니다.</b><br>
+        · 같은 개념을 <b>선다형 ↔ O/X</b>로 바꾼 변형 문제가 준비되어 있고,
+        답을 본 뒤 <b>변형 문제로 풀기</b> 버튼으로 바로 넘어갈 수 있어요.<br>
+        · 계산 문제(가용자본·총자본·보완자본·신용리스크량·시장 VaR)는 <b>숫자가 매번 새로 생성</b>됩니다.
+      </p>
+    </div>
+    <div class="card set-group">
+      <h4>상태 뱃지</h4>
+      <p style="font-size:13.5px; margin:0; line-height:1.9; letter-spacing:-.3px">
+        <span class="pill new">신규</span> 아직 안 풀어본 문제<br>
+        <span class="pill wrong">복습 필요</span> 틀려서 오답 큐에 들어간 문제<br>
+        <span class="pill once">1회 정답</span> 한 번 맞혔고, 한 번 더 맞히면 마스터<br>
+        <span class="pill master">마스터</span> 연속 2정답으로 졸업
+      </p>
+    </div>
+    <div class="card set-group">
+      <h4>기록</h4>
+      <p style="font-size:13.5px; margin:0; line-height:1.7; letter-spacing:-.3px">
+        진도·오답·마스터 상태는 이 브라우저(localStorage)에 자동 저장됩니다.
+        설정에서 백업 파일로 내보내거나 복원할 수 있어요.
+      </p>
+    </div>
+  </section>
+</div>
+
+<div id="toast" role="status"></div>
+
+<script>
+/* ============================================================================
+   리스크관리 적응형 퀴즈
+   - 자료: 1주차 3과목 요약·예상문제 PDF (상호금융 리스크관리의 이해 / 리스크관리 동향 /
+     농축협 리스크관리 실무) 및 강의 녹음 포인트
+   - 구조: 아래 SUBJECTS / QUESTIONS / TEMPLATES 세 덩어리만 손대면 과목·문항이 늘어납니다.
+   ========================================================================== */
+
+/* ===== 1. 과목 정의 (2주차 과목은 ready:false 슬롯으로 미리 잡아둠) ===== */
+const SUBJECTS = [
+  { id:'s1', name:'상호금융 리스크관리의 이해', short:'상호금융', tag:'8점', ready:true,
+    note:'Risk·Danger, 리스크 5유형, 대응 3전략, 자기자본 비교' },
+  { id:'s2', name:'리스크관리 동향', short:'동향', tag:'6점', ready:true,
+    note:'조기경보, 4원가, 4 Pillars, 3선 방어, BIS·K-ICS' },
+  { id:'s3', name:'농축협 리스크관리 실무', short:'실무', tag:'3점', ready:true,
+    note:'가용자본 산식, 리스크량 산출, 보고서, VaR' },
+  { id:'s4', name:'신용평가모형의 이해', short:'신용평가', tag:'2주차', ready:false,
+    note:'2주차 교재 대기 중 — 자료 주시면 바로 탑재' },
+  { id:'s5', name:'2주차 추가 과목', short:'추가', tag:'2주차', ready:false,
+    note:'교재·녹음 추가 대기 중' }
+];
+
+/* ===== 2. 정적 문항 (s=과목, c=개념, t=유형, p=교재 페이지, q=문제, o=보기, a=정답번호(0~), e=해설, k=교재 포인트) ===== */
+const QUESTIONS = [
+  /* ---------- s1 상호금융 리스크관리의 이해 ---------- */
+  { id:'s1-01', s:'s1', c:'risk-danger', t:'mc', p:'p.14',
+    q:'리스크(Risk)와 위험(Danger)에 대한 설명으로 가장 옳지 않은 것은?',
+    o:['Risk는 기대보다 좋아질 가능성과 나빠질 가능성을 모두 포함한다.',
+       'Risk를 부담하는 대가로 기대수익이라는 보상을 받는다.',
+       'Danger는 기대보다 더 나빠질 가능성만을 의미하며 부담하는 대가가 거의 없다.',
+       'Risk와 Danger 모두 무조건적인 회피의 대상이다.'],
+    a:3,
+    e:'Risk는 손실 가능성과 기대수익이라는 보상을 함께 가진 \'관리의 대상\'입니다. 무조건 회피해야 하는 것은 Danger(위험/위해)입니다.',
+    k:'p.14 · Risk = 관리의 대상 / Danger = 회피의 대상' },
+
+  { id:'s1-02', s:'s1', c:'risk-danger', t:'ox', p:'p.14',
+    q:'리스크(Risk)는 부담하는 대가로 기대수익이라는 보상을 받는 \'관리의 대상\'이다.',
+    o:['O','X'], a:0,
+    e:'맞습니다. Risk는 상방(좋아질 가능성)과 하방(나빠질 가능성)을 모두 포함하고, 대가를 부담하는 만큼 기대수익이라는 보상이 따릅니다.',
+    k:'p.14 · Risk의 보상 = 기대수익' },
+
+  { id:'s1-03', s:'s1', c:'risk-danger', t:'mc', p:'p.14',
+    q:'위험(Danger)의 특성으로 옳은 것은?',
+    o:['기대보다 좋아질 가능성과 나빠질 가능성을 모두 포함한다.',
+       '기대보다 더 나빠질 가능성(하방)만을 의미한다.',
+       '부담의 대가로 기대수익을 보상받는다.',
+       '리스크 종류별 한도를 정해 보유·관리하는 대상이다.'],
+    a:1,
+    e:'Danger는 기대보다 더 나빠질 가능성만을 의미하고, 부담하는 대가(보상)가 거의 없어 피해야 할 회피의 대상입니다.',
+    k:'p.14 · Danger = 하방만, 대가 없음' },
+
+  { id:'s1-04', s:'s1', c:'risk-types', t:'mc', p:'p.19',
+    q:'발생원천별 리스크 유형과 그 원인의 연결이 잘못된 것은?',
+    o:['금리리스크 — 이자수입과 이자지급 간 금리변경 주기 불일치',
+       '유동성리스크 — 만기 시 원금상환과 원금지급 간 만기 불일치',
+       '시장리스크 — 부적절하거나 잘못된 내부절차 등으로 인한 손실',
+       '신용편중리스크 — 동일 차주 또는 부동산업 등 특정 업종에 편중된 손실'],
+    a:2,
+    e:'부적절·잘못된 내부절차, 시스템·절차 오류로 인한 손실은 시장리스크가 아니라 운영리스크입니다. 시장리스크는 금리·주가·환율 등 시장변수 변화에 따른 위험입니다.',
+    k:'p.19 · 운영리스크(★) = 내부통제·시스템·절차 오류' },
+
+  { id:'s1-05', s:'s1', c:'risk-types', t:'ox', p:'p.19',
+    q:'만기 시 원금상환과 원금지급 간의 만기 불일치에서 비롯되는 리스크는 유동성리스크이다.',
+    o:['O','X'], a:0,
+    e:'맞습니다. 유동성리스크는 만기 불일치(만기 시 원금상환 ↔ 원금지급)에서 발생합니다.',
+    k:'p.19 · 유동성리스크 = 만기 불일치' },
+
+  { id:'s1-06', s:'s1', c:'risk-types', t:'mc', p:'p.19',
+    q:'운영리스크(Operational Risk)의 발생 원천으로 가장 적절한 것은?',
+    o:['이자수입과 이자지급의 금리변경 주기 불일치',
+       '동일 차주·특정 업종(부동산업 등)에 대한 편중',
+       '부적절하거나 잘못된 내부절차, 시스템·절차 오류',
+       '금리·주가·환율 등 시장변수의 변화'],
+    a:2,
+    e:'운영리스크는 부적절·잘못된 내부절차 등으로 인한 손실입니다. ①은 금리리스크, ②는 신용편중리스크, ④는 시장리스크입니다.',
+    k:'p.19 · 운영리스크 = 내부절차·시스템 오류' },
+
+  { id:'s1-07', s:'s1', c:'transfer', t:'mc', p:'p.22',
+    q:'리스크 대응 전략 중 \'전가(Transfer)\'에 해당하는 사례로 옳은 것은?',
+    o:['위험이 있는 여신 취급 자체를 하지 않기로 결정하였다.',
+       '일정한 비용을 부담하고 보험(자동차보험)에 가입하거나, 주식 분산투자·레버리지와 인버스의 중립을 활용하였다.',
+       '위험을 받아들이고 리스크 종류별 한도를 정해 그 한도 내에서 관리하였다.',
+       '부실징후가 발생한 차주의 대출 한도를 즉시 전액 회수하였다.'],
+    a:1,
+    e:'보험·분산·중립은 일정 비용을 부담해 위험을 타인·시장에 넘기는 전가의 대표 사례입니다. ①은 회피, ③은 보유입니다.',
+    k:'p.22 · 전가(★) = 보험 / 분산 / 중립' },
+
+  { id:'s1-08', s:'s1', c:'transfer', t:'ox', p:'p.22',
+    q:'자동차보험 가입, 주식 분산투자, 레버리지·인버스 중립은 모두 일정 비용을 부담하고 위험을 넘기는 전가(Transfer) 사례이다.',
+    o:['O','X'], a:0,
+    e:'맞습니다. 전가는 일정 비용을 부담하고 타 회사·타인에게 위험을 넘기는 전략입니다.',
+    k:'p.22 · 전가의 3대 사례' },
+
+  { id:'s1-09', s:'s1', c:'retention', t:'mc', p:'p.22',
+    q:'다음 중 \'보유(Retention)\' 전략에 대한 설명으로 가장 적절한 것은?',
+    o:['불필요한 위험을 원천적으로 차단하기 위해 사업을 포기하는 것이다.',
+       '일정 비용을 내고 다른 회사나 사람에게 위험을 넘겨버리는 것이다.',
+       '위험이 예상되지만 받아들이기로 선택하고, 리스크 종류별 한도를 정해 그 범위 내에서 관리하는 것이다.',
+       '감독당국의 규제 비율만 충족하면 한도를 별도로 두지 않는 것이다.'],
+    a:2,
+    e:'보유는 위험을 받아들이기로 선택하고 리스크 종류별 한도를 정해 그 한도 내에서 관리하는 전략입니다.',
+    k:'p.22 · 보유 = 수용 + 종류별 한도 관리' },
+
+  { id:'s1-10', s:'s1', c:'retention', t:'ox', p:'p.22',
+    q:'보유(Retention) 전략은 리스크 종류별로 한도를 정하고 그 한도 내에서 관리하는 방식이다.',
+    o:['O','X'], a:0,
+    e:'맞습니다. 위험을 보유할 때는 리스크 종류별 한도를 정하고 가용자본(보유자본) 범위 내에서 제한·관리해야 합니다.',
+    k:'p.22 · 보유 = 가용자본 내 한도 관리' },
+
+  { id:'s1-11', s:'s1', c:'governance', t:'mc', p:'절차·의결권',
+    q:'농축협 리스크관리 절차에서 의결 기구의 연결이 잘못된 것은?',
+    o:['통합위험자본 한도 설정 — 리스크관리위원회 의결',
+       '부문별 리스크 허용한도 설정 — 리스크관리위원회 의결',
+       '부문별 리스크 보조지표 한도 설정 — 리스크관리협의회 의결',
+       '통합리스크한도를 초과하는 부문별 허용한도 조정 — 리스크관리협의회에 위임 가능'],
+    a:3,
+    e:'통합리스크한도 \'이내\'의 부문별 허용한도 조정만 리스크관리협의회에 위임할 수 있습니다. 한도를 초과하는 조정은 위임 대상이 아닙니다.',
+    k:'절차·의결권 · 위임 가능 = 통합한도 이내 조정만' },
+
+  { id:'s1-12', s:'s1', c:'governance', t:'ox', p:'절차·의결권',
+    q:'부문별 허용한도 조정이 통합리스크한도를 초과하는 경우에도 리스크관리협의회에 위임할 수 있다.',
+    o:['O','X'], a:1,
+    e:'틀렸습니다. 위임은 통합리스크한도 \'이내\'에서의 조정에 한합니다.',
+    k:'절차·의결권 · 초과 조정은 위임 불가' },
+
+  { id:'s1-13', s:'s1', c:'governance2', t:'mc', p:'절차·의결권',
+    q:'부문별 허용한도 조정이 통합리스크한도 \'이내\'에서 이루어질 때, 이를 위임받을 수 있는 기구는?',
+    o:['리스크관리위원회', '리스크관리협의회', '이사회', '내부감사'],
+    a:1,
+    e:'통합위험자본·부문별 허용한도 설정·조정은 리스크관리위원회가 의결하고, 통합리스크한도 이내의 부문별 허용한도 조정은 리스크관리협의회에 위임할 수 있습니다.',
+    k:'절차·의결권 · 위원회 = 한도 설정 / 협의회 = 이내 조정 위임' },
+
+  { id:'s1-14', s:'s1', c:'riskcap4', t:'mc', p:'절차·의결권',
+    q:'농축협 위험자본 한도배분 대상인 4대 리스크에 해당하지 않는 것은?',
+    o:['신용리스크', '시장리스크', '유동성리스크', '운영리스크'],
+    a:2,
+    e:'위험자본 배분 대상은 신용·시장·금리·운영 4개입니다. 유동성과 신용편중리스크는 위험자본 배분 없이 별도 허용한도로 관리합니다.',
+    k:'절차·의결권 · 배분 4개 = 신용·시장·금리·운영' },
+
+  { id:'s1-15', s:'s1', c:'riskcap4', t:'ox', p:'절차·의결권',
+    q:'통합위험자본 한도 내 위험자본 배분 대상은 신용·시장·금리·운영 4개 리스크이다.',
+    o:['O','X'], a:0,
+    e:'맞습니다. 유동성·신용편중은 위험자본 배분에서 제외되고 별도 허용한도로 관리합니다.',
+    k:'절차·의결권 · 4대 리스크 = 신용·시장·금리·운영' },
+
+  { id:'s1-16', s:'s1', c:'riskcap4', t:'ox', p:'절차·의결권',
+    q:'유동성리스크와 신용편중리스크는 위험자본 한도를 배분하지 않고 별도의 허용한도로 관리한다.',
+    o:['O','X'], a:0,
+    e:'맞습니다. 이 둘은 통합위험자본 산정에서도 제외되고 허용한도로만 관리합니다.',
+    k:'절차·의결권 · 유동성·신용편중 = 허용한도' },
+
+  { id:'s1-17', s:'s1', c:'svb', t:'mc', p:'p.29',
+    q:'실리콘밸리은행(SVB) 파산 사례의 시사점으로 가장 옳지 않은 것은?',
+    o:['소수·거액의 도매예금은 금리에 민감해 위기 시 유출이 가속화될 수 있다.',
+       '다양한 고객층의 안정적인 소매예금 위주 조달이 중요하다.',
+       '국채 등 안전자산은 장기금리 변동성과 무관하므로 포트폴리오를 고려하지 않고 투자해도 안전하다.',
+       '단기 조달·장기 운용 구조상 금리·유동성리스크 관리와 중소규모 은행에 대한 적절한 규제가 필요하다.'],
+    a:2,
+    e:'국채 등 안전자산이라도 장기금리 변동성과 투자 포트폴리오를 무시한 투자는 위험합니다. SVB는 이 점에서 손실을 키웠습니다.',
+    k:'p.29 · 안전자산도 금리변동성·포트폴리오 무시하면 위험' },
+
+  { id:'s1-18', s:'s1', c:'svb', t:'ox', p:'p.29',
+    q:'SVB 파산은 소수·거액의 도매예금에 의존할 경우 위기 시 예금 유출이 가속될 수 있음을 보여준다.',
+    o:['O','X'], a:0,
+    e:'맞습니다. 그래서 다양한 고객층의 안정적 소매예금 위주 조달이 중요하다는 시사점을 줍니다.',
+    k:'p.29 · 소매예금 위주 조달(★)' },
+
+  { id:'s1-19', s:'s1', c:'capital-compare', t:'mc', p:'p.32',
+    q:'\'규제적 자기자본\'과 \'경제적 자기자본(위험자본)\'을 비교한 설명으로 옳은 것은?',
+    o:['규제적 자기자본은 금융기관 스스로 측정하는 방법에 의해 산출한다.',
+       '경제적 자기자본은 감독기관 규제 요건 충족만을 목적으로 한다.',
+       '경제적 자기자본의 측정결과는 순자본비율·총자본비율·BIS비율로 나타낸다.',
+       '경제적 자기자본의 적정성 판단기준은 산출한 리스크량이 금융기관의 보유자본 이내인지 여부이다.'],
+    a:3,
+    e:'경제적 자기자본(위험자본)은 금융기관이 자체 측정해 경영 의사결정에 활용하고, 산출한 리스크량(통합위험자본)이 보유자본 이내인지로 적정성을 봅니다. ①②③은 규제적 자기자본과 경제적 자기자본의 설명이 서로 뒤바뀐 것입니다.',
+    k:'p.32 · 규제적 = 감독당국 산식·비율 / 경제적 = 자체 측정·리스크량' },
+
+  { id:'s1-20', s:'s1', c:'capital-compare', t:'mc', p:'p.32',
+    q:'다음 중 경제적 자기자본(위험자본)에 해당하는 설명만을 모두 고른 것은?\n[보기] ㄱ. 경영 의사결정에 활용  ㄴ. 감독당국 제시 정형화된 산식 사용  ㄷ. 금융기관 자체 측정방법 결정  ㄹ. 측정결과는 통합위험자본(리스크량)',
+    o:['ㄱ, ㄴ', 'ㄱ, ㄷ, ㄹ', 'ㄴ, ㄷ', 'ㄱ, ㄴ, ㄷ, ㄹ'],
+    a:1,
+    e:'ㄴ(감독당국 정형화된 산식)은 규제적 자기자본의 특징입니다. 경제적 자기자본은 자체 측정(ㄷ), 경영 활용(ㄱ), 결과는 리스크량(ㄹ)입니다.',
+    k:'p.32 · 경제적 자기자본 = ㄱ·ㄷ·ㄹ' },
+
+  { id:'s1-21', s:'s1', c:'capital-compare', t:'ox', p:'p.32',
+    q:'경제적 자기자본(위험자본)은 감독당국의 정형화된 산식으로 산출한다.',
+    o:['O','X'], a:1,
+    e:'틀렸습니다. 정형화된 산식은 규제적 자기자본이고, 경제적 자기자본은 금융기관 스스로 측정방법을 정합니다.',
+    k:'p.32 · 정형화 산식 = 규제적 자기자본' },
+
+  { id:'s1-22', s:'s1', c:'procedure', t:'mc', p:'절차·의결권',
+    q:'농축협 리스크관리 절차 4단계의 올바른 순서는?',
+    o:['전략수립·가용자본/통합한도 설정 → 위험자본 한도배분 → 리스크 한도관리 & 모니터링 → 사후관리',
+       '위험자본 한도배분 → 전략수립·통합한도 설정 → 사후관리 → 리스크 한도관리 & 모니터링',
+       '리스크 한도관리 & 모니터링 → 전략수립 → 위험자본 한도배분 → 사후관리',
+       '사후관리 → 위험자본 한도배분 → 전략수립·가용자본 설정 → 리스크 한도관리'],
+    a:0,
+    e:'전략수립·가용자본/통합한도 설정 → 위험자본 한도배분 → 리스크 한도관리 & 모니터링 → 사후관리(경영 활용) 순입니다.',
+    k:'절차·의결권 · 4단계 순서 암기' },
+
+  { id:'s1-23', s:'s1', c:'procedure', t:'ox', p:'절차·의결권',
+    q:'농축협 리스크관리 4단계의 마지막 단계는 사후관리(경영 활용)이다.',
+    o:['O','X'], a:0,
+    e:'맞습니다. 한도관리·모니터링 다음에 사후관리로 경영에 활용하는 것으로 마무리됩니다.',
+    k:'절차·의결권 · 마지막 = 사후관리(경영 활용)' },
+
+
+  { id:'s1-24', s:'s1', c:'risk-types', t:'case', p:'p.19',
+    q:'[사례] A농협은 부동산업·동일 차주에게 전체 여신의 40%를 집중시켜 왔다. 이때 주로 커지는 리스크 유형은?',
+    o:['신용편중리스크', '유동성리스크', '금리리스크', '운영리스크'],
+    a:0,
+    e:'동일 차주·특정 업종(부동산업)에 편중된 손실 위험은 신용편중리스크입니다. 거액여신·부동산업 편중이 대표 사례입니다.',
+    k:'p.19 · 신용편중 = 동일차주·특정업종 집중' },
+
+  { id:'s1-25', s:'s1', c:'transfer', t:'case', p:'p.22',
+    q:'[사례] B조합이 창고 화재 위험을 줄이려고 매년 보험료를 내고 화재보험에 가입했다. 이 리스크 대응 전략은?',
+    o:['회피(Avoid)', '전가(Transfer)', '보유(Retention)', '무시(Ignore)'],
+    a:1,
+    e:'일정 비용(보험료)을 부담하고 위험을 보험회사에 넘겼으므로 전가입니다.',
+    k:'p.22 · 보험 = 전가의 대표 사례' },
+
+  /* ---------- s2 리스크관리 동향 ---------- */
+  { id:'s2-01', s:'s2', c:'risk-def', t:'mc', p:'p.37',
+    q:'강사님이 강조한 \'리스크(Risk)의 정의와 계량화\'에 대한 설명으로 가장 옳은 것은?',
+    o:['리스크는 정성적 감각으로만 평가하며 구체적인 숫자로 표현할 수 없다.',
+       '리스크는 실제 자산가치와 기대 자산가치 간의 차이(변동성)에서 비롯되며, 손실금액 또는 확률로 계량화한다.',
+       '리스크가 0이 되도록 모든 위험자산을 매각하는 것이 리스크관리의 궁극적 목표이다.',
+       '자산배분과 한도관리를 실행하더라도 산식상 리스크 수치는 전혀 줄어들지 않는다.'],
+    a:1,
+    e:'리스크는 기대자산가치와 실제자산가치의 차이(예측오차)에 의한 손실이며, 구체적 수치로 계량화됩니다.',
+    k:'p.37 · 리스크 = 예측오차 손실, 계량화 가능' },
+
+  { id:'s2-02', s:'s2', c:'risk-def', t:'mc', p:'p.37',
+    q:'리스크의 정의에 포함되는 두 가지 핵심 요소가 바르게 짝지어진 것은?',
+    o:['예측오차에 따른 손실 — 손실이 일정 수준 이상일 확률',
+       '확정된 이자비용 — 과거 평균 수익률',
+       '대손충당금 적립액 — 일반사업 소요자기자본',
+       '무위험이자율 — 명목상의 장부가치'],
+    a:0,
+    e:'리스크는 기대자산가치와 실제자산가치의 차이에 의한 손실(예측오차 손실)이자, 손실이 일정 수준 이상일 확률을 의미합니다.',
+    k:'p.37 · 두 요소 = 예측오차 손실 + 확률' },
+
+  { id:'s2-03', s:'s2', c:'risk-def', t:'ox', p:'p.38',
+    q:'리스크는 불확실성 때문에 어떤 경우에도 구체적 수치로 계량화할 수 없다.',
+    o:['O','X'], a:1,
+    e:'틀렸습니다. 리스크는 손실(VaR·ES·EL·UL) 또는 확률(PD·Shortfall)로 구체적 수치화가 가능합니다.',
+    k:'p.38 · 리스크 계량화 = 손실 또는 확률' },
+
+  { id:'s2-04', s:'s2', c:'measure', t:'mc', p:'p.38',
+    q:'다음 중 \'손실 금액(Loss)\' 기준이 아닌 \'확률(Probability)\' 기준의 리스크 계량화 지표만 묶인 것은?',
+    o:['VaR, ES', 'EL, UL', 'PD, Shortfall Risk', 'EaR, △EVE'],
+    a:2,
+    e:'PD(부도확률)와 Shortfall Risk가 확률 기준입니다. VaR·ES·EL·UL·EaR·△EVE는 손실 금액 기준입니다.',
+    k:'p.38 · 확률 = PD · Shortfall Risk' },
+
+  { id:'s2-05', s:'s2', c:'measure', t:'mc', p:'p.38',
+    q:'다음 중 손실금액 기준의 리스크 계량 지표만 묶인 것은?',
+    o:['PD, Shortfall Risk', 'VaR, ES, EL, UL', 'PD, VaR', 'Shortfall Risk, ES'],
+    a:1,
+    e:'VaR·ES·EL·UL은 손실금액 기준입니다. PD와 Shortfall Risk는 확률 기준이라 섞이면 오답입니다.',
+    k:'p.38 · 손실 = VaR·ES·EL·UL' },
+
+  { id:'s2-06', s:'s2', c:'measure', t:'ox', p:'p.38',
+    q:'리스크는 손실 금액 기준과 확률 기준 모두로 측정할 수 있다.',
+    o:['O','X'], a:0,
+    e:'맞습니다. 두 축이 리스크 계량화의 기본입니다.',
+    k:'p.38 · 두 축 = 손실 / 확률' },
+
+  { id:'s2-07', s:'s2', c:'actionable', t:'mc', p:'p.39',
+    q:'최근 리스크관리 동향 중 \'Actionable Guideline\'과 \'Contingent Approach\'에 관한 설명으로 가장 옳은 것은?',
+    o:['Actionable Guideline은 아무리 복잡하더라도 이론적으로 가장 정밀한 수치 산출만을 고집한다.',
+       'Contingent Approach는 평상시 모형만 믿고 위기상황분석이나 시나리오분석을 생략한다.',
+       '최근에는 모형이 고도화되면서 부실징후 조기경보와 상시감시의 중요성이 크게 낮아졌다.',
+       'Actionable Guideline은 단순하고 직관적이며 관리 가능한 수치를 중시하고, Contingent Approach는 조기경보·상시감시를 강화한다.'],
+    a:3,
+    e:'Actionable Guideline은 단순·직관·관리 가능한 수치, Contingent Approach는 부실징후 조기경보·상시감시·위기상황분석 강화입니다. 모형이 정교해져도 조기경보는 축소되지 않습니다.',
+    k:'p.39 · 조기경보 축소 X (함정)' },
+
+  { id:'s2-08', s:'s2', c:'actionable', t:'ox', p:'p.39',
+    q:'모형이 정교해질수록 부실징후 조기경보와 상시감시의 중요성은 낮아진다.',
+    o:['O','X'], a:1,
+    e:'틀렸습니다. 오히려 Contingent Approach로 조기경보와 상시감시를 대폭 강화하는 추세입니다.',
+    k:'p.39 · 조기경보 강화 추세' },
+
+  { id:'s2-09', s:'s2', c:'special-account', t:'mc', p:'p.41',
+    q:'회원조합이 직접 유가증권을 운용하는 대신 \'상호금융 특별회계 예치금\'을 활용할 때 얻는 리스크관리상 이점으로 옳은 것은?',
+    o:['시장리스크를 직접 떠안아 변동성 수익을 극대화할 수 있다.',
+       '시장리스크를 우량 거래상대방에 대한 신용리스크로 전환하며, 대손충당금 적립 부담이 없다.',
+       '요주의 이하 자산으로 분류되어 순자본비율을 높이는 효과가 있다.',
+       '개별 조합이 위탁운용사를 복수로 두어 Herding 효과를 강화할 수 있다.'],
+    a:1,
+    e:'특별회계 예치금을 활용하면 시장리스크가 신용리스크로 전환되고 대손충당금 적립 부담이 없습니다.',
+    k:'p.41 · 특별회계 = 시장리스크 → 신용리스크' },
+
+  { id:'s2-10', s:'s2', c:'special-account', t:'ox', p:'p.41',
+    q:'상호금융 특별회계 예치금을 활용하면 시장리스크를 우량 거래상대방에 대한 신용리스크로 전환할 수 있고, 대손충당금 적립 부담이 없다.',
+    o:['O','X'], a:0,
+    e:'맞습니다. 조합의 시장리스크 관리 수단으로 시험에 그대로 나오는 포인트입니다.',
+    k:'p.41 · 전환 + 충당금 부담 없음' },
+
+  { id:'s2-11', s:'s2', c:'cost4', t:'mc', p:'p.41',
+    q:'조합이 여신금리를 낮추어 영업 경쟁력을 확보하기 위한 설명으로 옳지 않은 것은?',
+    o:['적정 여신금리를 구성하는 4가지 원가는 조달원가, 업무원가, 위험원가, 자본원가이다.',
+       '우량차주와 불량차주를 구분하지 않으면 불량차주에게 유리해져 불량차주 비중이 자연 감소한다.',
+       '여신심사(종목선택)와 부실징후 조기경보를 통해 4가지 원가를 전방위로 절감할 수 있다.',
+       '조달원가와 업무원가는 개별 자산의 리스크 특성보다 자산운용기관의 특성에 따라 좌우된다.'],
+    a:1,
+    e:'우불량을 구분하지 않고 단일 금리를 적용하면 불량차주에게 유리해져 불량차주 비중이 오히려 증가합니다(역선택).',
+    k:'p.41 · 우불량 미구분 → 불량 비중 증가' },
+
+  { id:'s2-12', s:'s2', c:'cost4', t:'mc', p:'p.41',
+    q:'적정 여신금리를 구성하는 4가지 원가 중 우불량 차주 구분(여신심사)으로 직접 절감되는 대표 원가와, 적시 재평가로 함께 절감 가능한 전체 원가 범위는?',
+    o:['위험원가 — 조달·업무·위험·자본 4원가 전부',
+       '조달원가 — 업무원가만 해당',
+       '자본원가 — 조달원가만 해당',
+       '업무원가 — 위험원가는 제외'],
+    a:0,
+    e:'여신심사(우불량 구분)는 위험원가를 줄이고, 부실징후 조기경보·상시 모니터링을 통한 적시 재평가로 4원가 전부를 절감합니다.',
+    k:'p.41 · 심사 = 위험원가 / 재평가 = 4원가' },
+
+  { id:'s2-13', s:'s2', c:'cost4', t:'ox', p:'p.41',
+    q:'우량차주와 불량차주를 구분하지 않고 단일 금리를 적용하면 불량차주 비중이 오히려 증가한다.',
+    o:['O','X'], a:0,
+    e:'맞습니다. 불량차주에게 유리한 금리가 되어 역선택으로 불량 비중이 커집니다.',
+    k:'p.41 · 단일 금리 = 불량 비중 증가' },
+
+  { id:'s2-14', s:'s2', c:'aftercare', t:'mc', p:'p.41',
+    q:'여신 실행 시 신용평가뿐만 아니라 \'사후관리\'가 필수적인 이유로 가장 적절한 것은?',
+    o:['실행 시점의 신용등급은 만기까지 절대 변하지 않지만 금리만 변하기 때문이다.',
+       '거래상대방의 신용상태 변화에 따라 부실 위험이 커질 수 있으므로 지속적인 등급 재평가와 조기경보가 필요하기 때문이다.',
+       '사후관리를 강화하면 한도설정을 별도로 하지 않아도 되기 때문이다.',
+       '사후관리는 3선 방어책 중 내부감사 조직만 수행하면 되기 때문이다.'],
+    a:1,
+    e:'실행 후에도 거래상대방의 신용상태가 변하므로 상시 모니터링·조기경보·적시 재평가가 필요합니다.',
+    k:'p.41 · 실행 후 신용상태 변화 사후관리' },
+
+  { id:'s2-15', s:'s2', c:'aftercare', t:'ox', p:'p.41',
+    q:'여신 실행 시점의 신용등급은 만기까지 변하지 않으므로 사후관리는 필요 없다.',
+    o:['O','X'], a:1,
+    e:'틀렸습니다. 신용상태는 변하며, 등급 변화를 방치하면 부실 위험이 커집니다.',
+    k:'p.41 · 등급 변화 방치 X' },
+
+  { id:'s2-16', s:'s2', c:'pillars', t:'mc', p:'4 Pillars',
+    q:'리스크관리의 4 Pillars를 \'사전적 관리\'와 \'사후적 관리\'로 나눌 때, 짝지어진 것이 옳은 것은?',
+    o:['Counterparty Risk 사전적 관리 — 부실징후 조기경보 및 상시감시',
+       'Counterparty Risk 사후적 관리 — 신용평가 및 여신심사',
+       'Portfolio Risk 사전적 관리 — 자산배분 및 한도설정',
+       'Portfolio Risk 사후적 관리 — 자산배분 및 여신심사'],
+    a:2,
+    e:'Portfolio Risk의 사전적 관리는 자산배분·한도설정입니다. Counterparty Risk는 사전=신용평가·여신심사, 사후=조기경보·상시감시입니다.',
+    k:'4 Pillars · Portfolio 사전 = 자산배분·한도설정' },
+
+  { id:'s2-17', s:'s2', c:'pillars', t:'mc', p:'4 Pillars',
+    q:'Portfolio Risk(보상받을 수 없는 리스크)의 사후적 관리에 해당하는 것은?',
+    o:['신용평가·여신심사', '자산배분·한도설정', '한도소진율 모니터링·성과평가(RAPM)', '부실징후 조기경보·상시감시'],
+    a:2,
+    e:'Portfolio Risk의 사후 관리는 한도소진율 모니터링과 성과평가(RAPM)입니다. ④는 Counterparty Risk의 사후 관리입니다.',
+    k:'4 Pillars · Portfolio 사후 = 한도소진율·RAPM' },
+
+  { id:'s2-18', s:'s2', c:'pillars', t:'ox', p:'4 Pillars',
+    q:'위험원가는 보상받을 수 있는 리스크(Counterparty Risk)에 대비한 손실충당금 성격이고, 자본원가는 보상받을 수 없는 리스크에 대비한 자기자본의 기회비용이다.',
+    o:['O','X'], a:0,
+    e:'맞습니다. 4원가 중 위험원가=보상가능 리스크 대비 손실충당금, 자본원가=보상불가 리스크 대비 자기자본 기회비용입니다.',
+    k:'4 Pillars · 위험원가 / 자본원가 구분' },
+
+  { id:'s2-19', s:'s2', c:'retail-pool', t:'mc', p:'소매 vs 비소매',
+    q:'비소매금융과 비교한 소매금융(회원조합 여신 등)의 리스크관리 핵심으로 가장 적절한 것은?',
+    o:['개별 대기업 차주의 신용등급 전이(변동) 분석이 유일한 관리 수단이다.',
+       '리스크 수준이 유사한 자산군(Pool)별 부도율로 측정하며, 우량자산 Pool 비중과 Pool 규모 유지가 핵심이다.',
+       '대기업 대출이 지역 소상공인에게 미치는 체계적 확산 전염 효과는 고려하지 않는다.',
+       '익스포저 한도는 불량자산일수록 크게, 우량자산일수록 작게 배분해야 한다.'],
+    a:1,
+    e:'소매(조합)는 유사 자산군(Pool)별 부도율로 측정하고 우량 Pool의 비중·규모 유지가 핵심입니다. 개별 등급 전이는 비소매의 핵심입니다.',
+    k:'소매 vs 비소매 · 소매 = Pool 부도율 / 비소매 = 등급 전이' },
+
+  { id:'s2-20', s:'s2', c:'retail-pool', t:'ox', p:'소매 vs 비소매',
+    q:'소매금융(회원조합 여신)은 개별 차주 신용등급 전이 분석이 리스크관리의 핵심이다.',
+    o:['O','X'], a:1,
+    e:'틀렸습니다. 개별 등급 전이는 비소매의 핵심이고, 소매는 Pool별 부도율과 Pool 비중·규모가 핵심입니다.',
+    k:'소매 vs 비소매 · 소매 ≠ 개별 등급 전이' },
+
+  { id:'s2-21', s:'s2', c:'ncr-bis', t:'mc', p:'순자본비율 vs BIS',
+    q:'은행의 BIS비율과 회원조합의 순자본비율에 대한 비교 설명으로 가장 옳은 것은?',
+    o:['자산건전성이 정상에서 요주의·고정으로 하락해 대손충당금이 늘어나도 조합의 순자본비율은 거의 영향을 받지 않는다.',
+       '조합의 순자본비율은 대손충당금이 늘어날수록 은행의 BIS비율보다 훨씬 급격하게 하락한다.',
+       '은행의 BIS비율은 대손충당금 적립 여부와 전혀 무관하게 계산된다.',
+       '순자본비율과 BIS비율은 모두 수익만을 기준으로 운영위험가중자산을 산정하는 동일 산식이다.'],
+    a:0,
+    e:'조합 순자본비율은 요주의·고정 등으로 대손충당금이 늘어도 거의 영향이 없고, 은행 BIS비율은 급락합니다.',
+    k:'순자본비율 vs BIS · 순자본비율은 충당금 증가에 둔감' },
+
+  { id:'s2-22', s:'s2', c:'ncr-bis', t:'ox', p:'순자본비율 vs BIS',
+    q:'자산건전성이 요주의·고정으로 하락해 대손충당금이 늘어나면 조합의 순자본비율은 은행 BIS비율보다 급격히 하락한다.',
+    o:['O','X'], a:1,
+    e:'틀렸습니다. 반대입니다. 조합 순자본비율은 거의 영향이 없고 은행 BIS비율이 급락합니다.',
+    k:'순자본비율 vs BIS · 은행 BIS가 급락' },
+
+  { id:'s2-23', s:'s2', c:'bis-kics', t:'mc', p:'BIS vs K-ICS',
+    q:'Basel 협약의 BIS비율(8%)과 보험업권의 K-ICS 비율에 대한 설명으로 옳지 않은 것은?',
+    o:['BIS비율 8%는 1/1,000 확률로 발생하는 연간 최대손실만큼 자본을 적립한다는 의미를 담고 있다.',
+       '운영위험가중자산은 수익이 아니라 보유 자산의 규모만을 기준으로 산정한다.',
+       'K-ICS 비율은 200년에 1회 발생하는 충격(99.5% 신뢰수준)을 기준으로 자본을 적립한다.',
+       '자기자본은 대규모 손실 시에도 부채를 정상 상환하고 영업을 지속하게 하는 손실보전 자본이다.'],
+    a:1,
+    e:'운영위험가중자산은 보유 자산 규모가 아니라 \'수익\'을 기준으로 산정합니다.',
+    k:'BIS vs K-ICS · 운영위험가중자산 = 수익 기준' },
+
+  { id:'s2-24', s:'s2', c:'bis-kics', t:'ox', p:'BIS vs K-ICS',
+    q:'K-ICS 비율은 200년에 1회 발생하는 충격(99.5% 신뢰수준)을 기준으로 자본을 적립한다.',
+    o:['O','X'], a:0,
+    e:'맞습니다. BIS는 1/1,000 확률 연간 최대손실, K-ICS는 200년에 1회 충격(99.5%)입니다.',
+    k:'BIS vs K-ICS · K-ICS = 200년 1회, 99.5%' },
+
+  { id:'s2-25', s:'s2', c:'3lines', t:'mc', p:'3선 방어',
+    q:'리스크관리 조직의 \'3선 방어책(The Three Lines of Defense)\'에서 각 선의 역할이 올바르게 연결된 것은?',
+    o:['1선: 리스크관리 조직 — 2선: 실무 담당자 — 3선: 금융감독원',
+       '1선: 실무 담당자 — 2선: 리스크관리 조직 — 3선: 내부 감사',
+       '1선: 내부 감사 — 2선: 리스크관리 조직 — 3선: 실무 담당자',
+       '1선: 최고경영자 — 2선: 내부 감사 — 3선: 실무 담당자'],
+    a:1,
+    e:'1선 실무 담당자(업무 수행·1차 책임) → 2선 리스크관리 조직 → 3선 내부 감사입니다.',
+    k:'3선 방어 · 1선 실무 / 2선 리스크 / 3선 감사' },
+
+  { id:'s2-26', s:'s2', c:'3lines', t:'ox', p:'3선 방어',
+    q:'3선 방어책에서 3선은 내부 감사 조직이다.',
+    o:['O','X'], a:0,
+    e:'맞습니다. 1선 실무 담당자, 2선 리스크관리 조직, 3선 내부 감사입니다.',
+    k:'3선 방어 · 3선 = 내부 감사' },
+
+  { id:'s2-27', s:'s2', c:'horse', t:'mc', p:'위탁운용 부작용',
+    q:'연기금 등의 위탁운용에서 수익률 경쟁 때문에 소수 우량자산에 편중투자하는 현상은 ( A ), 재선정 탈락을 피하려고 다른 운용사와 비슷하게 투자하는 현상은 ( B )라 한다. (A)와 (B)는?',
+    o:['A: Herding / B: Horse Racing', 'A: Horse Racing / B: Herding', 'A: Top-Down / B: Building Block', 'A: Contingent / B: Actionable'],
+    a:1,
+    e:'수익률 경쟁으로 소수 우량자산에 몰리는 것이 Horse Racing, 탈락 방지를 위해 남을 따라가는 것이 Herding입니다.',
+    k:'위탁운용 부작용 · Horse Racing = 편중 / Herding = 모방' },
+
+  { id:'s2-28', s:'s2', c:'horse', t:'ox', p:'위탁운용 부작용',
+    q:'수익률 경쟁 때문에 소수 우량자산에 편중 투자하는 현상은 Herding이다.',
+    o:['O','X'], a:1,
+    e:'틀렸습니다. 그것은 Horse Racing이고, Herding은 탈락 방지를 위해 다른 운용사를 모방하는 현상입니다.',
+    k:'위탁운용 부작용 · 편중 = Horse Racing' },
+
+  { id:'s2-29', s:'s2', c:'cbib', t:'mc', p:'CB·IB·체계적 리스크',
+    q:'Commercial Banking(CB)과 Investment Banking(IB)의 시장리스크 관리체계 비교로 옳지 않은 것은?',
+    o:['CB는 역경매시장 특성을 가지며 Building Block(Bottom-Up) 방식으로 한도를 설정한다.',
+       'IB는 경쟁시장 특성을 가지며 Top-Down(Budget Allocation) 방식으로 한도를 설정한다.',
+       'CB의 가변적 통제요소는 자산 규모이고, IB의 가변적 통제요소는 리스크 한도이다.',
+       'CB는 원가 변동 시 여신금리를 조정할 수 없고, IB만 예대마진을 자유롭게 조정한다.'],
+    a:3,
+    e:'CB는 역경매시장 특성상 원가 변동 시 여신금리(예대마진)를 조정해 대응할 수 있습니다.',
+    k:'CB·IB·체계적 리스크 · CB = 금리 조정 가능' },
+
+  { id:'s2-30', s:'s2', c:'cbib', t:'ox', p:'CB·IB·체계적 리스크',
+    q:'IB(투자은행)는 경쟁시장 특성을 가지며 Top-Down(Budget Allocation) 방식으로 리스크 한도를 통제한다.',
+    o:['O','X'], a:0,
+    e:'맞습니다. IB는 경쟁시장·Top-Down·리스크 한도 통제, CB는 역경매시장·Building Block·자산규모 통제입니다.',
+    k:'CB·IB·체계적 리스크 · IB = 경쟁시장 · Top-Down' },
+
+  { id:'s2-31', s:'s2', c:'systematic', t:'mc', p:'CB·IB·체계적 리스크',
+    q:'대기업 여신 심사 시 \'체계적 리스크(Systematic Risk)\'를 함께 고려해야 하는 이유로 옳은 것은?',
+    o:['대기업 자체의 부실은 지역 소상공인이나 연관 협력업체 등 다른 자산군으로 전혀 전염되지 않기 때문이다.',
+       '대기업 자체의 리스크뿐 아니라 연관된 지역 소상공인·협력사 등 포트폴리오 전반에 미치는 확산 전염 효과가 크기 때문이다.',
+       '체계적 리스크는 분산투자로 100% 제거할 수 있기 때문이다.',
+       '대기업 여신은 소매금융 Pool로만 분류되어 개별 심사가 불필요하기 때문이다.'],
+    a:1,
+    e:'대기업 부실은 지역 소상공인·협력업체로 확산되는 전염 효과가 커서 체계적 리스크를 함께 봐야 합니다.',
+    k:'CB·IB·체계적 리스크 · 체계적 리스크 = 확산 전염' },
+
+  { id:'s2-32', s:'s2', c:'systematic', t:'ox', p:'CB·IB·체계적 리스크',
+    q:'체계적 리스크(Systematic Risk)는 분산투자로 100% 제거할 수 있다.',
+    o:['O','X'], a:1,
+    e:'틀렸습니다. 분산투자로 제거되는 것은 비체계적 리스크이고, 체계적 리스크는 시장 전반의 위험입니다.',
+    k:'CB·IB·체계적 리스크 · 체계적 리스크는 분산으로 제거 X' },
+
+  { id:'s2-33', s:'s2', c:'equity-ul', t:'mc', p:'p.65',
+    q:'조합의 자기자본 관리가 필요한 이유로 가장 옳은 것은?',
+    o:['보상받을 수 있는 리스크인 예상손실(EL)만을 보전하기 위해 적립한다.',
+       '보상받지 못하는 리스크인 미예상손실(UL)에 대비하여 적립한다.',
+       '여신 실행 시 대출금 원금을 즉시 상계 처리하기 위해 적립한다.',
+       '조합의 수신 상환 자금 지출을 제한하여 유동성을 동결하기 위해 적립한다.'],
+    a:1,
+    e:'자기자본은 보상받지 못하는 미예상손실(UL)에 대비해 적립합니다. 예상손실(EL)은 대손충당금(위험원가)으로 대비합니다.',
+    k:'p.65 · EL=충당금 / UL=자기자본' },
+
+  { id:'s2-34', s:'s2', c:'equity-ul', t:'ox', p:'p.65',
+    q:'예상손실(EL)은 대손충당금·위험원가로, 미예상손실(UL)은 자기자본으로 대비한다.',
+    o:['O','X'], a:0,
+    e:'맞습니다. 이 구분이 시험 함정의 핵심입니다.',
+    k:'p.65 · EL vs UL 대비 수단' },
+
+
+  { id:'s2-35', s:'s2', c:'special-account', t:'case', p:'p.41',
+    q:'[사례] C조합이 유가증권을 직접 운용하던 것을 그만두고 상호금융 특별회계 예치금으로 옮겼다. 이때 나타나는 변화로 가장 적절한 것은?',
+    o:['시장리스크가 신용리스크로 전환되고 대손충당금 적립 부담이 없다.',
+       '신용리스크가 시장리스크로 확대되고 충당금 부담이 커진다.',
+       '유동성리스크가 사라지고 자본원가가 상승한다.',
+       '운영리스크가 커지고 조기경보 대상에서 제외된다.'],
+    a:0,
+    e:'특별회계 예치금 활용의 핵심은 시장리스크를 우량 거래상대방에 대한 신용리스크로 전환하는 것이고, 대손충당금 적립 부담이 없습니다.',
+    k:'p.41 · 특별회계 = 시장→신용 전환' },
+
+  /* ---------- s3 농축협 리스크관리 실무 ---------- */
+  { id:'s3-01', s:'s3', c:'avail-capital', t:'mc', p:'p.62',
+    q:'신용사업 가용자본과 총자본의 산출식에 대한 설명으로 옳지 않은 것은?',
+    o:['신용사업 가용자본은 총자본에서 일반사업소요자기자본을 차감하여 산출한다.',
+       '총자본은 기본자본과 보완자본을 더한 뒤 공제항목을 차감해 계산한다.',
+       '기본자본에는 출자금, 자본잉여금, 이익잉여금이 포함된다.',
+       '보완자본에는 매도가능 유가증권 평가이익의 70%와 재평가잉여금의 45%가 포함된다.'],
+    a:3,
+    e:'비율이 반대입니다. 보완자본에는 매도가능 유가증권 평가이익 45%, 재평가잉여금 70%가 포함됩니다.',
+    k:'p.62 · 평가이익 45% / 재평가 70%' },
+
+  { id:'s3-02', s:'s3', c:'avail-capital', t:'ox', p:'p.62',
+    q:'신용사업 가용자본은 총자본에서 일반사업소요자기자본을 더하여 산출한다.',
+    o:['O','X'], a:1,
+    e:'틀렸습니다. 더하는 것이 아니라 \'차감\'합니다. 가용자본 = 총자본 − 일반사업소요자기자본.',
+    k:'p.62 · 가용자본 = 총자본 − 일반사업소요자기자본' },
+
+  { id:'s3-03', s:'s3', c:'deduct', t:'mc', p:'p.62',
+    q:'다음 중 총자본 산출 시 \'공제항목\'에 해당하는 것은?',
+    o:['대손충당금 중 정상 및 요주의 해당분',
+       '합병차손과 매도가능증권 평가손실',
+       '자본조정 중 매도가능 유가증권 평가이익 45%',
+       '일반사업소요자기자본'],
+    a:1,
+    e:'공제항목은 합병차손 + 매도가능증권 평가손실입니다. 일반사업소요자기자본은 총자본에서 빼서 가용자본을 구하는 항목이지 공제항목 자체가 아닙니다.',
+    k:'p.62 · 공제 = 합병차손 + 평가손실' },
+
+  { id:'s3-04', s:'s3', c:'deduct', t:'ox', p:'p.62',
+    q:'합병차손과 매도가능증권 평가손실은 총자본 산식의 공제항목이다.',
+    o:['O','X'], a:0,
+    e:'맞습니다. 총자본 = 기본자본 + 보완자본 − 공제항목(합병차손·매도가능증권 평가손실)입니다.',
+    k:'p.62 · 공제항목 2개' },
+
+  { id:'s3-05', s:'s3', c:'basic-capital', t:'mc', p:'p.62',
+    q:'다음 <보기> 중 총자본 산식에서 \'기본자본(+)\'에 해당하는 항목만을 모두 고른 것은?\n[보기] ㄱ. 출자금    ㄴ. 자본잉여금    ㄷ. 이익잉여금    ㄹ. 합병차손',
+    o:['ㄱ, ㄴ', 'ㄱ, ㄷ', 'ㄱ, ㄴ, ㄷ', 'ㄴ, ㄷ, ㄹ'],
+    a:2,
+    e:'기본자본 = 출자금 + 자본잉여금 ± 이익잉여금입니다. 합병차손(ㄹ)은 공제항목입니다.',
+    k:'p.62 · 기본자본 = 출자금+자본잉여금±이익잉여금' },
+
+  { id:'s3-06', s:'s3', c:'basic-capital', t:'ox', p:'p.62',
+    q:'기본자본은 출자금 + 자본잉여금 ± 이익잉여금으로 구성된다.',
+    o:['O','X'], a:0,
+    e:'맞습니다. 이익잉여금은 부호(±)가 붙는 점도 함께 기억하세요.',
+    k:'p.62 · 기본자본 구성' },
+
+  { id:'s3-07', s:'s3', c:'supp-capital', t:'mc', p:'p.62',
+    q:'농축협 총자본 산식 중 \'보완자본(+)\'에 포함되는 항목과 반영 비율이 바르게 짝지어진 것은?',
+    o:['매도가능 유가증권 평가이익 70% + 재평가잉여금 45%',
+       '매도가능 유가증권 평가이익 45% + 재평가잉여금 70%',
+       '대손충당금 중 추정손실 해당분 + 합병차손 100%',
+       '출자금 + 자본잉여금 + 매도가능증권 평가손실'],
+    a:1,
+    e:'보완자본 = 대손충당금(정상·요주의 해당분) + 매도가능 유가증권 평가이익 45% + 재평가잉여금 70%입니다.',
+    k:'p.62 · 보완자본 = 충당금 + 45% + 70%' },
+
+  { id:'s3-08', s:'s3', c:'supp-capital', t:'ox', p:'p.62',
+    q:'보완자본에는 매도가능 유가증권 평가이익 45%, 재평가잉여금 70%가 반영된다.',
+    o:['O','X'], a:0,
+    e:'맞습니다. 이 비율을 뒤집는 것이 대표적인 함정입니다.',
+    k:'p.62 · 45% / 70%' },
+
+  { id:'s3-09', s:'s3', c:'supp-capital', t:'ox', p:'p.62',
+    q:'보완자본에는 매도가능 유가증권 평가이익 70%, 재평가잉여금 45%가 반영된다.',
+    o:['O','X'], a:1,
+    e:'틀렸습니다. 평가이익 45%, 재평가잉여금 70%가 맞습니다. 비율을 바꿔 놓은 함정입니다.',
+    k:'p.62 · 비율 반대 = 오답' },
+
+  { id:'s3-10', s:'s3', c:'measuremap', t:'mc', p:'p.64',
+    q:'부문별 리스크량 산출 방법의 연결이 올바르지 않은 것은?',
+    o:['신용리스크 — 바젤2 내부등급법, 99.9% 신뢰수준',
+       '시장리스크 — 모수적(Parametric) VaR, 99.9% 신뢰수준',
+       '금리리스크 — 허핀달 지수',
+       '운영리스크 — 운영표준방법에 의한 소요자기자본'],
+    a:2,
+    e:'금리리스크는 금리 EaR로 산출합니다. 허핀달 지수는 신용편중리스크의 산출 방법입니다.',
+    k:'p.64 · 금리 = EaR / 허핀달 = 신용편중' },
+
+  { id:'s3-11', s:'s3', c:'measuremap', t:'ox', p:'p.64',
+    q:'신용리스크는 모수적(Parametric) VaR, 99.9% 신뢰수준으로 리스크량을 산출한다.',
+    o:['O','X'], a:1,
+    e:'틀렸습니다. 모수적 VaR은 시장리스크이고, 신용리스크는 바젤2 내부등급법(99.9%)입니다.',
+    k:'p.64 · 신용 = 내부등급법 / 시장 = 모수적 VaR' },
+
+  { id:'s3-12', s:'s3', c:'measuremap', t:'ox', p:'p.64',
+    q:'시장리스크는 모수적(Parametric) VaR, 99.9% 신뢰수준으로 리스크량을 산출한다.',
+    o:['O','X'], a:0,
+    e:'맞습니다. 신용은 바젤2 내부등급법 99.9%, 시장은 모수적 VaR 99.9%입니다.',
+    k:'p.64 · 시장 = 모수적 VaR' },
+
+  { id:'s3-13', s:'s3', c:'excluded', t:'mc', p:'p.64',
+    q:'다음 중 통합위험자본 합계(계)에 포함되지 않고 별도로 관리되는 리스크와 그 산출 지표가 바르게 짝지어진 것은?',
+    o:['유동성리스크 — 잔존만기 3개월 이내 유동자산 / 잔존만기 3개월 이내 유동부채',
+       '신용편중리스크 — 금리 EaR',
+       '운영리스크 — 허핀달 지수',
+       '시장리스크 — 잔존만기 3개월 이내 유동성비율'],
+    a:0,
+    e:'유동성리스크는 잔존만기 3개월 이내 유동자산/유동부채로 산출하고, 신용편중은 허핀달 지수로 산출하며 둘 다 통합위험자본 계에서 제외됩니다.',
+    k:'p.64 · 제외 2개 = 유동성·신용편중' },
+
+  { id:'s3-14', s:'s3', c:'excluded', t:'ox', p:'p.64',
+    q:'유동성리스크는 잔존만기 3개월 이내 유동자산을 잔존만기 3개월 이내 유동부채로 나누어 산출하며, 통합위험자본 계에는 포함되지 않는다.',
+    o:['O','X'], a:0,
+    e:'맞습니다. 산식과 제외 여부 모두 정확합니다.',
+    k:'p.64 · 유동성 3개월 / 계 제외' },
+
+  { id:'s3-15', s:'s3', c:'report', t:'mc', p:'별표 3 · 보고서',
+    q:'리스크관리 보고서 작성 및 등록에 관한 설명으로 가장 옳은 것은?',
+    o:['작성주기 및 기한은 매월 작성하여 기준월의 익월 말일까지 승인을 완료하는 것이다.',
+       '승인권자는 리스크관리협의회 의장 또는 리스크관리팀장이다.',
+       '보고대상은 이사회이며, 통합리스크관리시스템이 아닌 수기 이메일로 보고한다.',
+       '중점 감사항목은 분기별 작성 및 금융감독원 제출 여부이다.'],
+    a:1,
+    e:'승인권자는 리스크관리협의회 의장 또는 리스크관리팀장입니다. 기한은 익월 말이 아니라 익익월 15일까지입니다.',
+    k:'별표 3 · 보고서 · 익익월 15일 / 의장 또는 팀장' },
+
+  { id:'s3-16', s:'s3', c:'report', t:'ox', p:'별표 3 · 보고서',
+    q:'리스크관리 보고서는 매월 작성하여 기준월의 익익월 15일까지 승인을 완료해야 한다.',
+    o:['O','X'], a:0,
+    e:'맞습니다. 예를 들어 1월분은 3월 15일까지 승인 완료입니다.',
+    k:'별표 3 · 보고서 · 1월분 → 3월 15일' },
+
+  { id:'s3-17', s:'s3', c:'report', t:'mc', p:'별표 3 · 보고서',
+    q:'리스크관리 보고서 작성의 중요성에 대한 설명으로 옳지 않은 것은?',
+    o:['통합리스크관리시스템에서 제공하는 전체 리스크 정보를 한눈에 파악할 수 있다.',
+       '통합리스크 및 부문별 리스크에 대한 증감원인을 분석해 통제 및 대책수립 자료로 활용한다.',
+       '매월 작성 및 리스크관리협의체 보고 여부는 중점 감사항목에 해당한다.',
+       '보고서 작성을 위해서는 통합리스크만 이해하면 되고 부문별 리스크 업무방법 숙지는 불필요하다.'],
+    a:3,
+    e:'통합리스크와 부문별 리스크 업무방법을 함께 숙지해야 보고서를 제대로 쓸 수 있습니다.',
+    k:'별표 3 · 보고서 · 부문별 리스크 이해도 필요' },
+
+  { id:'s3-18', s:'s3', c:'report', t:'ox', p:'별표 3 · 보고서',
+    q:'리스크관리 보고서는 분기별로 작성하여 기준분기 익익월 15일까지 리스크관리협의회에 보고한다.',
+    o:['O','X'], a:1,
+    e:'틀렸습니다. 분기가 아니라 \'매월\' 작성합니다. 매월 작성·협의체 보고 여부가 중점 감사항목입니다.',
+    k:'별표 3 · 보고서 · 분기 X → 매월' },
+
+  { id:'s3-19', s:'s3', c:'var-def', t:'mc', p:'p.88',
+    q:'시장리스크 위험자본과 시장 VaR 산출에 대한 설명으로 옳지 않은 것은?',
+    o:['시장리스크 위험자본은 전월말 VaR과 60일 평균 VaR의 4배 중 큰 금액(Max)으로 산출한다.',
+       '시장 VaR 산식에서 보유기간(t)은 10일을 사용한다.',
+       'VaR은 정상적인 시장 상황에서 주어진 신뢰수준과 보유기간 동안 발생할 수 있는 최소예상손실금액이다.',
+       '시장리스크는 금리, 주가, 환율 등 시장변수가 불리하게 변동해 트레이딩자산 가치가 하락하는 손실 위험이다.'],
+    a:2,
+    e:'VaR은 최소가 아니라 \'최대\'예상손실금액입니다.',
+    k:'p.88 · VaR = 최대예상손실금액' },
+
+  { id:'s3-20', s:'s3', c:'var-def', t:'ox', p:'p.88',
+    q:'VaR은 정상적인 시장 상황에서 주어진 신뢰수준과 보유기간 동안 발생할 수 있는 최대예상손실금액이다.',
+    o:['O','X'], a:0,
+    e:'맞습니다. \'최대\'라는 단어가 핵심입니다.',
+    k:'p.88 · VaR 정의' },
+
+  { id:'s3-21', s:'s3', c:'mkt-var', t:'mc', p:'p.88',
+    q:'시장리스크 위험자본 산식으로 옳은 것은?',
+    o:['Max[전월말 VaR, 60일 평균 VaR × 4]',
+       'Max[전월말 VaR, 60일 평균 VaR ÷ 4]',
+       'Min[전월말 VaR, 60일 평균 VaR × 4]',
+       '전월말 VaR + 60일 평균 VaR'],
+    a:0,
+    e:'시장리스크 위험자본 = Max[전월말 VaR, 60일 평균 VaR × 4]입니다. 4배와 Max를 함께 기억하세요.',
+    k:'p.88 · Max[전월말, 60일평균×4]' },
+
+  { id:'s3-22', s:'s3', c:'mkt-var', t:'ox', p:'p.88',
+    q:'시장리스크 위험자본은 전월말 VaR과 과거 60일 평균 VaR의 4배 중 큰 금액으로 산출한다.',
+    o:['O','X'], a:0,
+    e:'맞습니다. 60일 평균의 4배가 전월말 VaR보다 크면 그 값이 위험자본이 됩니다.',
+    k:'p.88 · Max · 60일 · 4배' },
+
+  { id:'s3-23', s:'s3', c:'credit-formula', t:'mc', p:'p.64',
+    q:'신용리스크량 산출 시 예상손실과 대손충당금을 반영하는 공식으로 옳은 것은?',
+    o:['미예상손실 + Max[예상손실 − 대손충당금, 0]',
+       '예상손실 + Max[미예상손실 − 대손충당금, 0]',
+       '미예상손실 − Min[예상손실 + 대손충당금, 0]',
+       '대손충당금 + Max[자기자본 − 예상손실, 0]'],
+    a:0,
+    e:'신용리스크량 = 미예상손실(UL) + Max[예상손실(EL) − 대손충당금, 0]입니다.',
+    k:'p.64 · UL + Max[EL − 충당금, 0]' },
+
+  { id:'s3-24', s:'s3', c:'credit-formula', t:'ox', p:'p.64',
+    q:'신용리스크량은 미예상손실에 Max[예상손실 − 대손충당금, 0]을 더해 산출한다.',
+    o:['O','X'], a:0,
+    e:'맞습니다. 충당금이 예상손실을 넘으면 0으로 처리하고, 미예상손실은 그대로 더합니다.',
+    k:'p.64 · 신용리스크량 공식' },
+
+  { id:'s3-25', s:'s3', c:'var-formula', t:'ox', p:'p.88',
+    q:'시장 VaR 산식에서 보유기간(t)은 1일을 적용하므로 √t는 항상 1이다.',
+    o:['O','X'], a:1,
+    e:'틀렸습니다. 보유기간(t)은 10일을 적용합니다.',
+    k:'p.88 · t = 10일' },
+
+  { id:'s3-26', s:'s3', c:'var-formula', t:'ox', p:'p.88',
+    q:'시장 VaR 산식에서 99% 신뢰수준을 적용하면 신뢰계수(a)는 3.1이다.',
+    o:['O','X'], a:0,
+    e:'맞습니다. 99% 신뢰수준의 신뢰계수 a=3.1, W는 현재가치, t는 10일입니다.',
+    k:'p.88 · a = 3.1(99%)' },
+
+  { id:'s3-27', s:'s3', c:'avail-capital', t:'case', p:'p.62',
+    q:'[사례] D농협의 총자본은 140억 원, 일반사업소요자기자본은 30억 원이다. 신용사업 가용자본은?',
+    o:['110억 원', '140억 원', '170억 원', '100억 원'],
+    a:0,
+    e:'가용자본 = 총자본 140억 − 일반사업소요자기자본 30억 = 110억 원입니다.',
+    k:'p.62 · 가용자본 = 총자본 − 일반사업소요자기자본' },
+
+];
+
+/* ===== 3. 동적 계산 문제 템플릿 (호출할 때마다 숫자가 새로 생성됨) ===== */
+const rnd = arr => arr[Math.floor(Math.random() * arr.length)];
+const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const fmt = n => Number(n).toLocaleString('ko-KR');
+
+function numOptions(correct, dists){
+  const out = [correct];
+  for (const d of dists){
+    const v = Math.round(d);
+    if (v > 0 && !out.includes(v) && out.length < 4) out.push(v);
+  }
+  let k = 1;
+  while (out.length < 4){ const v = correct + k * 7; if (!out.includes(v)) out.push(v); k++; }
+  const opts = shuffle(out);
+  return { opts: opts.map(v => fmt(v) + '억 원'), ans: opts.indexOf(correct) };
+}
+
+const TEMPLATES = [
+  { id:'tpl-avail', s:'s3', c:'avail-capital', t:'calc', p:'p.62',
+    gen(){
+      const basic = rnd([120,150,180,200,220,250,280,300]);
+      const supp  = rnd([20,30,40,50,60,70]);
+      const ded   = rnd([5,10,15,20,30]);
+      const gen   = rnd([10,20,30,40,50]);
+      const total = basic + supp - ded;
+      const avail = total - gen;
+      const { opts, ans } = numOptions(avail, [total, avail + gen, total + gen, basic + supp]);
+      return { baseId:'tpl-avail', s:'s3', c:'avail-capital', t:'calc', p:'p.62',
+        stem:'[계산] A농협의 신용사업 가용자본은 얼마인가?\n기본자본 ' + fmt(basic) + '억 · 보완자본 ' + fmt(supp) + '억 · 공제항목 ' + fmt(ded) + '억 · 일반사업소요자기자본 ' + fmt(gen) + '억',
+        opts, ans,
+        exp:'총자본 = 기본자본 ' + basic + ' + 보완자본 ' + supp + ' − 공제항목 ' + ded + ' = ' + fmt(total) + '억 원. 가용자본 = 총자본 ' + fmt(total) + ' − 일반사업소요자기자본 ' + gen + ' = ' + fmt(avail) + '억 원입니다.',
+        point:'p.62 · 가용자본 = 총자본 − 일반사업소요자기자본 / 총자본 = 기본 + 보완 − 공제' };
+    } },
+
+  { id:'tpl-total', s:'s3', c:'total-capital', t:'calc', p:'p.62',
+    gen(){
+      const basic = rnd([150,180,200,240,260,300]);
+      const supp  = rnd([30,40,50,60,80]);
+      const ded   = rnd([5,10,20,25,30]);
+      const total = basic + supp - ded;
+      const { opts, ans } = numOptions(total, [basic + supp, total + ded, basic + supp + ded, total - ded]);
+      return { baseId:'tpl-total', s:'s3', c:'total-capital', t:'calc', p:'p.62',
+        stem:'[계산] B농협의 총자본은 얼마인가?\n기본자본 ' + fmt(basic) + '억 · 보완자본 ' + fmt(supp) + '억 · 공제항목 ' + fmt(ded) + '억',
+        opts, ans,
+        exp:'총자본 = 기본자본 ' + basic + ' + 보완자본 ' + supp + ' − 공제항목 ' + ded + ' = ' + fmt(total) + '억 원입니다. 공제항목을 더하거나 빼먹지 않는 것이 포인트!',
+        point:'p.62 · 총자본 = 기본자본 + 보완자본 − 공제항목' };
+    } },
+
+  { id:'tpl-basic', s:'s3', c:'basic-capital', t:'calc', p:'p.62',
+    gen(){
+      const ju = rnd([100,150,200,250,300]);
+      const surplus = rnd([10,20,30,40,50]);
+      const isLoss = Math.random() < 0.35;
+      const retain = rnd([10,20,30,40,50]);
+      const re = isLoss ? -retain : retain;
+      const ans = ju + surplus + re;
+      const { opts, ans: idx } = numOptions(ans, [ju + surplus, ans + retain, ju + surplus + retain]);
+      return { baseId:'tpl-basic', s:'s3', c:'basic-capital', t:'calc', p:'p.62',
+        stem:'[계산] F농협의 기본자본은 얼마인가?\n출자금 ' + fmt(ju) + '억 · 자본잉여금 ' + fmt(surplus) + '억 · 이익잉여금 ' + (isLoss ? '−' : '') + fmt(retain) + '억' + (isLoss ? '(결손)' : ''),
+        opts, ans: idx,
+        exp:'기본자본 = 출자금 ' + ju + ' + 자본잉여금 ' + surplus + (isLoss ? ' − 이익잉여금(결손) ' + retain : ' + 이익잉여금 ' + retain) + ' = ' + fmt(ans) + '억 원입니다. 이익잉여금은 ±로 반영되는 점이 포인트!',
+        point:'p.62 · 기본자본 = 출자금 + 자본잉여금 ± 이익잉여금' };
+    } },
+
+  { id:'tpl-supp', s:'s3', c:'supp-capital', t:'calc', p:'p.62',
+    gen(){
+      const coll = rnd([40,50,60,70,80,100]);
+      const ep   = rnd([20,40,60]);
+      const rv   = rnd([20,40,60,80]);
+      const epPart = ep * 0.45, rvPart = rv * 0.7;
+      const ans = coll + epPart + rvPart;
+      const { opts, ans: idx } = numOptions(ans, [coll + ep * 0.7 + rv * 0.45, coll + ep + rv, coll]);
+      return { baseId:'tpl-supp', s:'s3', c:'supp-capital', t:'calc', p:'p.62',
+        stem:'[계산] C농협의 보완자본은 얼마인가?\n대손충당금(정상·요주의) ' + fmt(coll) + '억 · 매도가능 유가증권 평가이익 ' + fmt(ep) + '억 · 재평가잉여금 ' + fmt(rv) + '억',
+        opts, ans: idx,
+        exp:'보완자본 = 대손충당금 ' + coll + ' + 평가이익 ' + ep + '×45%(' + fmt(epPart) + ') + 재평가잉여금 ' + rv + '×70%(' + fmt(rvPart) + ') = ' + fmt(ans) + '억 원입니다. 평가이익 45%, 재평가 70%를 뒤집으면 오답!',
+        point:'p.62 · 보완자본 = 충당금 + 평가이익 45% + 재평가 70%' };
+    } },
+
+  { id:'tpl-credit', s:'s3', c:'credit-formula', t:'calc', p:'p.64',
+    gen(){
+      const ul   = rnd([8,10,12,15,18,20]);
+      const el   = rnd([4,5,6,8,10,12]);
+      const coll = rnd([1,2,3,4,5]);
+      const extra = Math.max(el - coll, 0);
+      const ans = ul + extra;
+      const { opts, ans: idx } = numOptions(ans, [ul + el, ul + el + coll, ul]);
+      return { baseId:'tpl-credit', s:'s3', c:'credit-formula', t:'calc', p:'p.64',
+        stem:'[계산] D농협의 신용리스크량은 얼마인가?\n미예상손실(UL) ' + fmt(ul) + '억 · 예상손실(EL) ' + fmt(el) + '억 · 대손충당금 ' + fmt(coll) + '억',
+        opts, ans: idx,
+        exp:'신용리스크량 = UL ' + ul + ' + Max[EL ' + el + ' − 대손충당금 ' + coll + ', 0] = ' + ul + ' + ' + extra + ' = ' + fmt(ans) + '억 원입니다.',
+        point:'p.64 · 신용리스크량 = UL + Max[EL − 대손충당금, 0]' };
+    } },
+
+  { id:'tpl-mkt', s:'s3', c:'mkt-var', t:'calc', p:'p.88',
+    gen(){
+      let last = rnd([30,35,40,45,50,55,60]);
+      const avg = rnd([9,10,11,12,13,14]);
+      const quad = avg * 4;
+      if (last === quad) last += 5;
+      const ans = Math.max(last, quad);
+      const { opts, ans: idx } = numOptions(ans, [Math.min(last, quad), last + quad, avg * 2]);
+      return { baseId:'tpl-mkt', s:'s3', c:'mkt-var', t:'calc', p:'p.88',
+        stem:'[계산] E농협의 시장리스크 위험자본은 얼마인가?\n전월말 VaR ' + fmt(last) + '억 · 60일 평균 VaR ' + fmt(avg) + '억',
+        opts, ans: idx,
+        exp:'60일 평균 VaR ' + avg + '억 × 4 = ' + fmt(quad) + '억. Max[전월말 ' + last + '억, ' + fmt(quad) + '억] = ' + fmt(ans) + '억 원입니다.',
+        point:'p.88 · Max[전월말 VaR, 60일 평균 VaR × 4]' };
+    } }
+];
+
+/* ===== 4. 저장소 ===== */
+const LS_KEY = 'nh_risk_adaptive_quiz_v1';
+let STORAGE_OK = true;
+try { localStorage.setItem('__quiz_test__', '1'); localStorage.removeItem('__quiz_test__'); }
+catch(e){ STORAGE_OK = false; }
+const DEFAULT_SETTINGS = { theme:'auto', size:10, variantCycle:true };
+
+let store = {
+  v:1, settings: Object.assign({}, DEFAULT_SETTINGS), progress:{}, stats:{ answered:0, correct:0, today:'', todayCount:0 }
+};
+
+function loadStore(){
+  try{
+    const raw = localStorage.getItem(LS_KEY);
+    if (raw){
+      const s = JSON.parse(raw);
+      if (s && typeof s === 'object'){
+        store.settings = Object.assign({}, DEFAULT_SETTINGS, s.settings || {});
+        store.progress = s.progress || {};
+        store.stats = Object.assign({ answered:0, correct:0, today:'', todayCount:0 }, s.stats || {});
+        store.custom = s.custom || { subjects:[], questions:[] };
+      }
+    }
+  }catch(e){ console.warn('저장된 기록을 읽지 못했습니다', e); }
+  if (!store.custom) store.custom = { subjects:[], questions:[] };
+}
+function saveStore(){
+  try{ localStorage.setItem(LS_KEY, JSON.stringify(store)); }
+  catch(e){ console.warn('저장 실패', e); }
+}
+
+/* 커스텀(불러온) 과목·문항 병합 */
+function applyCustom(){
+  const cs = store.custom || { subjects:[], questions:[] };
+  (cs.subjects || []).forEach(s => { if (s && s.id && !SUBJECTS.some(x => x.id === s.id)) SUBJECTS.push(Object.assign({ ready:true, tag:'추가' }, s)); });
+  const bank = QUESTIONS;
+  (cs.questions || []).forEach(item => {
+    const q = normalizeQuestion(item);
+    if (q && !bank.some(x => x.id === q.id)) bank.push(q);
+  });
+}
+
+function normalizeQuestion(item){
+  if (!item || typeof item !== 'object') return null;
+  const id = item.id || ('u-' + Math.random().toString(36).slice(2, 9));
+  const s = item.subject || item.s || 's1';
+  const rawType = item.type || item.t || 'mc';
+  const type = rawType === 'ox' ? 'ox' : ((rawType === 'case' || rawType === 'calc') ? rawType : 'mc');
+  const stem = item.stem || item.q;
+  let opts = item.options || item.o;
+  let ans = item.answer !== undefined ? item.answer : item.a;
+  if (type === 'ox' && (!Array.isArray(opts) || opts.length !== 2)){ opts = ['O','X']; }
+  if (!stem || !Array.isArray(opts) || opts.length < 2) return null;
+  if (typeof ans !== 'number' || ans < 0 || ans >= opts.length) return null;
+  return {
+    id: id, s: s, c: item.concept || item.c || ('c-' + id), t: type,
+    p: item.page || item.p || '', q: stem, o: opts.slice(), a: ans,
+    e: item.explain || item.e || '', k: item.point || item.k || ''
+  };
+}
+
+/* ===== 5. 파생 데이터 ===== */
+let BY_ID = {};
+let ALL_IDS = [];
+function rebuildIndex(){
+  BY_ID = {};
+  QUESTIONS.forEach(q => { BY_ID[q.id] = q; });
+  TEMPLATES.forEach(t => { BY_ID[t.id] = t; });
+  ALL_IDS = QUESTIONS.map(q => q.id).concat(TEMPLATES.map(t => t.id));
+}
+function prog(id){
+  if (!store.progress[id]) store.progress[id] = { seen:0, w:0, streak:0, status:'new', last:0, ok:0 };
+  return store.progress[id];
+}
+function subjectOf(id){ return BY_ID[id] ? BY_ID[id].s : ''; }
+function idsOfSubject(sid){
+  return ALL_IDS.filter(id => subjectOf(id) === sid);
+}
+function masteredCount(ids){ return ids.filter(id => prog(id).status === 'master').length; }
+function wrongIds(){
+  return ALL_IDS.filter(id => { const p = prog(id); return p.w > 0 && p.status !== 'master'; });
+}
+
+/* ===== 6. 세션 ===== */
+let session = null;
+let pendingFeedback = false;
+
+function startSession(mode, subject){
+  session = {
+    mode: mode, subject: subject || null,
+    target: (mode === 'wrong') ? Infinity : (mode === 'single' ? 1 : store.settings.size),
+    queue: [], recent: [], count: 0, correct: 0, mastered: 0,
+    answered: false, instance: null, history: [], finished: false
+  };
+  showScreen('quiz');
+  serveNext();
+}
+
+function poolIds(){
+  if (!session) return [];
+  if (session.mode === 'calc') return TEMPLATES.map(t => t.id);
+  if (session.mode === 'single') return ALL_IDS.slice();
+  let ids = session.subject ? idsOfSubject(session.subject) : ALL_IDS.slice();
+  return ids;
+}
+
+function pickFromPool(){
+  const ids = poolIds();
+  if (!ids.length) return null;
+  const weight = id => {
+    const p = prog(id);
+    if (session.mode === 'wrong') return (p.w > 0 && p.status !== 'master') ? 1 : 0;
+    if (p.status === 'master') return 0.6;
+    if (p.status === 'wrong') return 4;
+    if (p.status === 'once') return 3;
+    return 5;
+  };
+  let cands = ids.filter(id => session.recent.slice(-2).indexOf(id) === -1);
+  if (!cands.length) cands = ids;
+  const weighted = [];
+  cands.forEach(id => {
+    const w = weight(id);
+    if (w > 0){ const n = Math.max(1, Math.round(w * 2)); for (let i = 0; i < n; i++) weighted.push(id); }
+  });
+  if (!weighted.length) return null;
+  return weighted[Math.floor(Math.random() * weighted.length)];
+}
+
+function maybeVariant(id){
+  if (!store.settings.variantCycle) return id;
+  /* 변형 순환은 일반 학습에서만. 오답 집중·단일 문제는 같은 문제를 반복해야 마스터가 됨 */
+  if (session && (session.mode === 'wrong' || session.mode === 'single')) return id;
+  const base = BY_ID[id];
+  if (!base) return id;                 // 템플릿은 변형 없음
+  const p = prog(id);
+  if (p.seen < 2) return id;
+  const sibs = QUESTIONS.filter(x => x.c === base.c && x.id !== id);
+  if (!sibs.length) return id;
+  sibs.sort((a, b) => prog(a.id).seen - prog(b.id).seen);
+  return (prog(sibs[0].id).seen < p.seen) ? sibs[0].id : id;
+}
+
+function serveNext(){
+  if (!session || session.finished) return;
+  if (session.count >= session.target){ return finishSession(); }
+
+  /* 오답 재출제 큐: {id, after} — after가 0 이하가 되면 출제. 매 문제마다 1씩 줄어듦 */
+  session.queue.forEach(e => { if (typeof e === 'object' && e) e.after -= 1; });
+  let id = null;
+  for (let i = 0; i < session.queue.length; i++){
+    const e = session.queue[i];
+    const cand = (typeof e === 'object' && e) ? e.id : e;
+    const ready = (typeof e === 'object' && e) ? e.after <= 0 : true;
+    if (!ready) continue;
+    if (!session.subject || subjectOf(cand) === session.subject || session.mode === 'single' || session.mode === 'wrong'){
+      id = cand; session.queue.splice(i, 1); break;
+    }
+  }
+  if (!id) id = pickFromPool();
+  if (!id){ return finishSession(true); }
+
+  id = maybeVariant(id);
+  session.recent.push(id);
+  session.instance = instantiate(id);
+  session.answered = false;
+  session.answeredChoice = null;
+  renderQuiz();
+  window.scrollTo({ top:0, behavior:'instant' });
+}
+
+function instantiate(id){
+  const tpl = TEMPLATES.filter(t => t.id === id)[0];
+  if (tpl) return tpl.gen();
+  const q = BY_ID[id];
+  if (!q) return null;
+
+  if (q.t === 'ox'){
+    return { baseId:q.id, s:q.s, c:q.c, t:'ox', p:q.p, stem:q.q, opts:['O','X'], ans:q.a, exp:q.e, point:q.k };
+  }
+  const idx = shuffle(q.o.map((_, i) => i));
+  const opts = idx.map(i => q.o[i]);
+  const ans = idx.indexOf(q.a);
+  return { baseId:q.id, s:q.s, c:q.c, t:q.t, p:q.p, stem:q.q, opts, ans, exp:q.e, point:q.k };
+}
+
+function answer(choice){
+  if (!session || !session.instance || session.answered) return;
+  const inst = session.instance;
+  session.answeredChoice = choice;
+  const ok = choice === inst.ans;
+  const p = prog(inst.baseId);
+  const beforeStatus = p.status;
+  p.seen += 1; p.last = Date.now();
+  if (ok){
+    p.streak += 1; p.ok = (p.ok || 0) + 1;
+    p.status = p.streak >= 2 ? 'master' : 'once';
+  } else {
+    p.streak = 0; p.w = (p.w || 0) + 1;
+    p.status = 'wrong';
+    insertRetry(inst.baseId);
+  }
+  if (p.status === 'master' && beforeStatus !== 'master') session.mastered += 1;
+
+  session.count += 1;
+  if (ok) session.correct += 1;
+  session.answered = true;
+  session.history.push({ id: inst.baseId, ok: ok, status: p.status });
+
+  const today = todayKey();
+  if (store.stats.today !== today){ store.stats.today = today; store.stats.todayCount = 0; }
+  store.stats.todayCount += 1;
+  store.stats.answered += 1;
+  if (ok) store.stats.correct += 1;
+
+  saveStore();
+  renderQuiz(true);
+}
+
+/* 틀린 문제를 3~5문제 뒤에 다시 만나도록 예약 */
+function insertRetry(id){
+  const after = 3 + Math.floor(Math.random() * 3); // 3~5문제 뒤에 다시 출제
+  session.queue.push({ id: id, after: after });
+}
+
+function todayKey(){
+  const d = new Date();
+  return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+}
+
+function finishSession(empty){
+  if (!session) return;
+  session.finished = true;
+  session.empty = !!empty;
+  renderResult();
+  showScreen('result');
+}
+
+/* ===== 7. 화면 그리기 ===== */
+const $ = sel => document.querySelector(sel);
+const STATUS_LABEL = { new:'신규', wrong:'복습 필요', once:'1회 정답', master:'마스터' };
+const TYPE_LABEL = { mc:'선다형', ox:'O / X', calc:'계산', case:'사례형' };
+
+function showScreen(name){
+  ['home','quiz','result','note','settings','help'].forEach(n => {
+    const el = $('#screen-' + n);
+    if (el) el.classList.toggle('active', n === name);
+  });
+  if (name === 'home') renderHome();
+  if (name === 'note') renderNote();
+  if (name === 'settings') renderSettings();
+  window.scrollTo({ top:0, behavior:'instant' });
+}
+
+function renderHome(){
+  const total = ALL_IDS.length;
+  const mastered = masteredCount(ALL_IDS);
+  const pct = total ? Math.round(mastered / total * 100) : 0;
+  $('#masterPct').textContent = pct + '%';
+  $('#masterLine').textContent = '마스터 ' + mastered + ' / ' + total + ' 문항';
+  $('#statTotal').textContent = total;
+  $('#statWrong').textContent = wrongIds().length;
+  const today = todayKey();
+  $('#statToday').textContent = (store.stats.today === today ? store.stats.todayCount : 0);
+
+  const C = 2 * Math.PI * 52;
+  const ring = $('#ringFg');
+  ring.style.strokeDasharray = C;
+  ring.style.strokeDashoffset = C * (1 - pct / 100);
+
+  const wb = wrongIds().length;
+  $('#wrongBadge').textContent = wb;
+  $('#mixCount').textContent = store.settings.size + '문항';
+  $('#mixNote').textContent = wb > 0
+    ? '새 문제 + 복습 ' + wb + '개를 섞어서 출제해요'
+    : '새 문제 위주로 골고루 출제돼요';
+
+  /* 과목 목록 */
+  const list = $('#subjectList');
+  list.innerHTML = '';
+  SUBJECTS.forEach(s => {
+    const ids = idsOfSubject(s.id);
+    const m = masteredCount(ids);
+    const pctS = ids.length ? Math.round(m / ids.length * 100) : 0;
+    const usable = s.ready || ids.length > 0;
+    const el = document.createElement('button');
+    el.className = 'subject' + (usable ? '' : ' locked');
+    el.innerHTML =
+      '<div class="subject-top"><div>' +
+        '<div class="subject-name">' + escapeHtml(s.name) + (usable ? '' : ' 🔒') + '</div>' +
+        '<div class="subject-meta">' + (usable ? (ids.length + '문항 · 마스터 ' + m) : escapeHtml(s.note || '준비 중')) + '</div>' +
+      '</div><span class="pill ' + (usable ? 'real' : 'gray') + '">' + escapeHtml(s.tag) + '</span></div>' +
+      '<div class="bar' + (usable ? '' : ' locked-bar') + '"><i style="width:' + (usable ? pctS : 0) + '%"></i></div>' +
+      (usable ? '<div class="subject-meta" style="margin-top:7px">' + escapeHtml(s.ready ? (s.note || '') : ('불러온 문제 ' + ids.length + '문항으로 채워진 과목')) + '</div>' : '');
+    if (usable){
+      el.addEventListener('click', () => startSession('subject', s.id));
+    }
+    list.appendChild(el);
+  });
+}
+
+function renderQuiz(isFeedback){
+  if (!session || !session.instance) return;
+  const inst = session.instance;
+  const subj = SUBJECTS.filter(s => s.id === inst.s)[0];
+  const p = prog(inst.baseId);
+  const modeLabel = session.mode === 'wrong' ? '오답 집중 모드'
+    : session.mode === 'calc' ? '계산 문제 연습'
+    : session.mode === 'single' ? '단일 문제'
+    : session.mode === 'subject' ? '과목 학습' : '적응형 학습';
+
+  $('#quizSubject').textContent = (subj ? subj.name : inst.s) + ' · ' + (STATUS_LABEL[p.status] || '신규');
+  $('#quizMode').textContent = modeLabel + (session.mode === 'wrong' ? ' · 무한 반복' : '');
+  $('#quizCount').textContent = (session.count + 1) + ' / ' + (session.target === Infinity ? '∞' : session.target);
+  const pct = session.target === Infinity ? Math.min(100, (session.count % 10) * 10) : Math.min(100, session.count / session.target * 100);
+  $('#quizBar').style.width = pct + '%';
+
+  const badges = [];
+  badges.push('<span class="pill gray">' + (TYPE_LABEL[inst.t] || '문제') + '</span>');
+  if (inst.p) badges.push('<span class="pill gray">' + escapeHtml(inst.p) + '</span>');
+  badges.push('<span class="pill ' + (p.status || 'new') + '">' + (STATUS_LABEL[p.status] || '신규') + '</span>');
+  if (p.seen > 0) badges.push('<span class="pill gray">' + p.seen + '번째 도전</span>');
+  $('#qBadges').innerHTML = badges.join('');
+
+  const stemParts = String(inst.stem).split('\n');
+  if (stemParts.length > 1){
+    $('#qStem').innerHTML = escapeHtml(stemParts[0]) + '<div class="qdata">' + escapeHtml(stemParts.slice(1).join('\n')) + '</div>';
+  } else {
+    $('#qStem').textContent = inst.stem;
+  }
+
+  const wrap = $('#qOptions');
+  wrap.innerHTML = '';
+  const locked = !!isFeedback;
+
+  if (inst.t === 'ox'){
+    const grid = document.createElement('div');
+    grid.className = 'ox-grid';
+    inst.opts.forEach((label, i) => {
+      const b = document.createElement('button');
+      b.className = 'ox-btn';
+      b.type = 'button';
+      b.innerHTML = '<b>' + label + '</b><span>' + (i === 0 ? '맞다' : '아니다') + '</span>';
+      if (locked){
+        b.disabled = true;
+        if (i === inst.ans) b.classList.add('correct');
+        if (i === session.answeredChoice && i !== inst.ans) b.classList.add('wrong');
+      } else {
+        b.addEventListener('click', () => answer(i));
+      }
+      grid.appendChild(b);
+    });
+    wrap.appendChild(grid);
+  } else {
+    const box = document.createElement('div');
+    box.className = 'opts';
+    inst.opts.forEach((label, i) => {
+      const b = document.createElement('button');
+      b.className = 'opt';
+      b.type = 'button';
+      b.innerHTML = '<span class="num">' + (i + 1) + '</span><span class="txt">' + escapeHtml(label) + '</span>';
+      if (locked){
+        b.disabled = true;
+        if (i === inst.ans) b.classList.add('correct');
+        if (i === session.answeredChoice && i !== inst.ans) b.classList.add('wrong');
+      } else {
+        b.addEventListener('click', () => answer(i));
+      }
+      box.appendChild(b);
+    });
+    wrap.appendChild(box);
+  }
+
+  const fb = $('#qFeedback');
+  const acts = $('#qActions');
+  fb.innerHTML = '';
+  acts.innerHTML = '';
+
+  if (isFeedback){
+    const ok = session.answeredChoice === inst.ans;
+    const statusNow = prog(inst.baseId).status;
+    const box = document.createElement('div');
+    box.className = 'fb ' + (ok ? 'ok' : 'no');
+    box.innerHTML =
+      '<div class="fb-head"><span class="fb-icon">' + (ok ? '✓' : '✕') + '</span>' + (ok ? '정답입니다' : '아쉬워요, 오답') +
+        ' <span class="pill ' + statusNow + '">' + STATUS_LABEL[statusNow] + '</span></div>' +
+      (ok ? '' : '<p class="fb-answer">' + (inst.t === 'ox' ? '정답은 ' + inst.opts[inst.ans] : '정답은 (' + (inst.ans + 1) + ') ' + escapeHtml(inst.opts[inst.ans])) + '</p>') +
+      (inst.exp ? '<p class="fb-exp">' + escapeHtml(inst.exp) + '</p>' : '') +
+      (inst.point ? '<div class="fb-point">📌 교재 포인트 · ' + escapeHtml(inst.point) + '</div>' : '') +
+      (!ok ? '<div class="fb-note">이 문제는 3~5문제 뒤에 다시 나옵니다. 연속 2번 맞히면 졸업!</div>' : '') +
+      (ok && statusNow === 'once' ? '<div class="fb-note">한 번 더 맞히면 마스터가 됩니다.</div>' : '') +
+      (ok && statusNow === 'master' ? '<div class="fb-note">🎓 마스터! 오답 큐에서 빠졌습니다.</div>' : '');
+    fb.appendChild(box);
+    requestAnimationFrame(() => {
+      try { box.scrollIntoView({ behavior:'smooth', block:'nearest' }); } catch(e){}
+    });
+
+    const last = session.count >= session.target;
+    const nextLabel = last ? '결과 보기' : (session.mode === 'wrong' ? '다음 문제 (무한 반복)' : '다음 문제');
+    const next = document.createElement('button');
+    next.className = 'btn primary';
+    next.id = 'nextBtn';
+    next.textContent = nextLabel;
+    next.addEventListener('click', () => serveNext());
+    acts.appendChild(next);
+
+    const sib = siblingsOf(inst.baseId);
+    if (sib.length){
+      const row = document.createElement('div');
+      row.className = 'row';
+      const v = document.createElement('button');
+      v.className = 'btn small';
+      v.textContent = '🔀 변형 문제로 풀기';
+      v.addEventListener('click', () => {
+        session.queue.unshift({ id: pickSibling(inst.baseId), after: 0 });
+        if (session.count >= session.target) session.target = session.count + 1; // 마지막 문제에서도 변형 1문제는 보여줌
+        serveNext();
+      });
+      const stop = document.createElement('button');
+      stop.className = 'btn small';
+      stop.textContent = '홈으로';
+      stop.addEventListener('click', () => showScreen('home'));
+      row.appendChild(v); row.appendChild(stop);
+      acts.appendChild(row);
+    } else {
+      const stop = document.createElement('button');
+      stop.className = 'btn small ghost';
+      stop.textContent = '홈으로';
+      stop.addEventListener('click', () => showScreen('home'));
+      acts.appendChild(stop);
+    }
+  }
+
+  const total = ALL_IDS.length;
+  const m = masteredCount(ALL_IDS);
+  const acc = session.count ? Math.round(session.correct / session.count * 100) : 0;
+  $('#quizFoot').textContent = '정답률 ' + acc + '% · 전체 마스터 ' + Math.round(m / total * 100) + '% (' + m + '/' + total + ')';
+}
+
+function siblingsOf(id){
+  const base = BY_ID[id];
+  if (!base || !base.c) return [];
+  if (TEMPLATES.some(t => t.id === id)) return [];
+  return QUESTIONS.filter(x => x.c === base.c && x.id !== id);
+}
+function pickSibling(id){
+  const sibs = siblingsOf(id);
+  if (!sibs.length) return id;
+  sibs.sort((a, b) => prog(a.id).seen - prog(b.id).seen);
+  return sibs[0].id;
+}
+
+function renderResult(){
+  if (!session) return;
+  const n = session.count;
+  const acc = n ? Math.round(session.correct / n * 100) : 0;
+  $('#resultPct').textContent = acc + '%';
+  $('#resultCount').textContent = n;
+  $('#resultRight').textContent = session.correct;
+  $('#resultMaster').textContent = session.mastered;
+
+  let emoji = '💪', title = '한 세션 완료!', sub = '틀린 문제는 다음에 또 만나요';
+  if (session.empty){ emoji = '✨'; title = '오답이 없어요'; sub = '지금은 마스터하지 못한 오답이 없습니다'; }
+  else if (n > 0 && acc === 100){ emoji = '🏆'; title = '전부 정답!'; sub = '이 감각 그대로 시험장까지'; }
+  else if (acc >= 80){ emoji = '🎉'; title = '좋아요, 합격권!'; sub = '오답만 한 번 더 돌리면 완벽'; }
+  else if (acc >= 60){ emoji = '👍'; title = '괜찮아요'; sub = '오답 집중 모드로 한 바퀴 더'; }
+  $('#resultEmoji').textContent = emoji;
+  $('#resultTitle').textContent = title;
+  $('#resultSub').textContent = sub;
+
+  const wrongs = session.history.filter(h => !h.ok);
+  const box = $('#resultReview');
+  if (wrongs.length){
+    const rows = wrongs.slice(0, 6).map(h => {
+      const q = BY_ID[h.id];
+      const full = q ? (q.q || '').split('\n')[0] : h.id; const label = full.length > 46 ? full.slice(0, 46) + '…' : full;
+      return '<div class="review-item"><span>✕</span><span><b>' + escapeHtml(label) + '</b></span></div>';
+    }).join('');
+    box.innerHTML = '<div class="review-list">' + rows + (wrongs.length > 6 ? '<div class="review-item">외 ' + (wrongs.length - 6) + '문항</div>' : '') + '</div>';
+  } else {
+    box.innerHTML = '';
+  }
+}
+
+function renderNote(){
+  const ids = wrongIds();
+  $('#noteBadge').textContent = ids.length;
+  const list = $('#noteList');
+  list.innerHTML = '';
+  if (!ids.length){
+    list.innerHTML = '<div class="card empty">아직 오답이 없어요 🎉<br>학습을 시작하면 틀린 문제가 여기에 쌓입니다.</div>';
+    $('#noteStart').disabled = true;
+    return;
+  }
+  $('#noteStart').disabled = false;
+
+  SUBJECTS.forEach(s => {
+    const sub = ids.filter(id => subjectOf(id) === s.id);
+    if (!sub.length) return;
+    const head = document.createElement('div');
+    head.className = 'subject-meta';
+    head.style.margin = '8px 4px 2px';
+    head.style.fontWeight = '800';
+    head.textContent = s.name + ' · ' + sub.length + '문항';
+    list.appendChild(head);
+    sub.forEach(id => {
+      const q = BY_ID[id];
+      if (!q) return;
+      const p = prog(id);
+      const item = document.createElement('div');
+      item.className = 'note-item';
+      item.innerHTML =
+        '<div class="row"><span class="pill ' + p.status + '">' + STATUS_LABEL[p.status] + '</span>' +
+        '<span class="pill gray">' + (TYPE_LABEL[q.t] || '') + '</span></div>' +
+        '<div class="q">' + escapeHtml((q.q || '').replace(/\n/g, ' ')) + '</div>' +
+        '<div class="meta">' + (q.p ? escapeHtml(q.p) + ' · ' : '') + '틀린 횟수 ' + p.w + '회 · ' + p.seen + '번 도전' +
+        (p.status === 'once' ? ' · 한 번 더 맞히면 마스터' : '') + '</div>';
+      item.addEventListener('click', () => {
+        session = { mode:'single', subject:null, target:1, queue:[{ id:id, after:0 }], recent:[], count:0, correct:0, mastered:0,
+          answered:false, instance:null, history:[], finished:false };
+        showScreen('quiz'); serveNext();
+      });
+      list.appendChild(item);
+    });
+  });
+}
+
+function renderSettings(){
+  const note = $('#storageNote');
+  if (note){
+    note.innerHTML = STORAGE_OK
+      ? '리스크관리 적응형 퀴즈 v1.0 · 1주차 3과목 탑재<br>학습 기록은 이 기기 브라우저에만 저장됩니다.'
+      : '⚠️ 이 브라우저에서는 기록 저장이 막혀 있어요.<br>앱은 그대로 쓸 수 있지만, 창을 닫으면 진도가 사라집니다.';
+  }
+  document.querySelectorAll('#themeSeg button').forEach(b => {
+    b.classList.toggle('on', b.dataset.theme === store.settings.theme);
+  });
+  $('#sizeSel').value = String(store.settings.size);
+  $('#variantToggle').checked = !!store.settings.variantCycle;
+}
+
+/* ===== 8. 테마 ===== */
+function applyTheme(){
+  let t = store.settings.theme;
+  if (t === 'auto'){
+    t = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  }
+  document.documentElement.setAttribute('data-theme', t);
+  const btn = $('#themeBtn');
+  if (btn) btn.textContent = t === 'dark' ? '☀️' : '🌙';
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) meta.setAttribute('content', t === 'dark' ? '#0b1020' : '#eef2f9');
+}
+
+/* ===== 9. 유틸 ===== */
+function escapeHtml(s){
+  return String(s == null ? '' : s)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+let toastTimer = null;
+function toast(msg){
+  const t = $('#toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 2200);
+}
+function download(filename, text){
+  const blob = new Blob([text], { type:'application/json;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = filename;
+  document.body.appendChild(a); a.click();
+  setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 1500);
+}
+
+/* ===== 10. 이벤트 연결 ===== */
+function bindEvents(){
+  $('#themeBtn').addEventListener('click', () => {
+    const resolved = document.documentElement.getAttribute('data-theme');
+    store.settings.theme = resolved === 'dark' ? 'light' : 'dark';
+    saveStore(); applyTheme(); renderSettings();
+    toast('테마: ' + (store.settings.theme === 'dark' ? '다크' : '라이트'));
+  });
+
+  $('#startMix').addEventListener('click', () => startSession('mix'));
+  $('#startWrong').addEventListener('click', () => {
+    if (!wrongIds().length){ toast('오답이 없어요. 먼저 학습을 시작해 보세요!'); return; }
+    startSession('wrong');
+  });
+  $('#startCalc').addEventListener('click', () => startSession('calc'));
+
+  $('#openNote').addEventListener('click', () => showScreen('note'));
+  $('#openSettings').addEventListener('click', () => showScreen('settings'));
+  $('#openHelp').addEventListener('click', () => showScreen('help'));
+  $('#quizBack').addEventListener('click', () => showScreen('home'));
+  document.querySelectorAll('[data-home]').forEach(b => b.addEventListener('click', () => showScreen('home')));
+
+  $('#againBtn').addEventListener('click', () => {
+    if (!session) return showScreen('home');
+    startSession(session.mode === 'single' ? 'mix' : session.mode, session.subject);
+  });
+  $('#resultWrongBtn').addEventListener('click', () => {
+    if (!wrongIds().length){ toast('오답이 없어요!'); return; }
+    startSession('wrong');
+  });
+  $('#resultHomeBtn').addEventListener('click', () => showScreen('home'));
+  $('#noteStart').addEventListener('click', () => {
+    if (!wrongIds().length){ toast('오답이 없어요!'); return; }
+    startSession('wrong');
+  });
+
+  document.querySelectorAll('#themeSeg button').forEach(b => {
+    b.addEventListener('click', () => {
+      store.settings.theme = b.dataset.theme;
+      saveStore(); applyTheme(); renderSettings();
+    });
+  });
+  $('#sizeSel').addEventListener('change', e => {
+    store.settings.size = parseInt(e.target.value, 10) || 10;
+    saveStore(); renderHome();
+  });
+  $('#variantToggle').addEventListener('change', e => {
+    store.settings.variantCycle = e.target.checked;
+    saveStore();
+  });
+
+  $('#backupBtn').addEventListener('click', () => {
+    const payload = { app:'리스크관리 적응형 퀴즈', v:1, exportedAt:new Date().toISOString(),
+      settings:store.settings, progress:store.progress, stats:store.stats, custom:store.custom };
+    download('리스크관리_적응형퀴즈_기록_' + todayKey() + '.json', JSON.stringify(payload, null, 2));
+    toast('기록을 내보냈습니다');
+  });
+  $('#restoreBtn').addEventListener('click', () => $('#fileRestore').click());
+  $('#fileRestore').addEventListener('change', e => {
+    const f = e.target.files && e.target.files[0];
+    if (!f) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try{
+        const data = JSON.parse(String(reader.result));
+        if (!data || typeof data !== 'object' || !data.progress) throw new Error('형식이 다릅니다');
+        store.progress = data.progress;
+        if (data.settings) store.settings = Object.assign({}, DEFAULT_SETTINGS, data.settings);
+        if (data.stats) store.stats = data.stats;
+        if (data.custom) store.custom = data.custom;
+        saveStore(); applyCustom(); rebuildIndex(); applyTheme();
+        renderHome(); renderSettings();
+        toast('기록을 복원했습니다');
+      }catch(err){ toast('복원 실패: ' + err.message); }
+    };
+    reader.readAsText(f);
+    e.target.value = '';
+  });
+
+  $('#resetBtn').addEventListener('click', () => {
+    if (!confirm('학습 기록(진도·오답·마스터)을 모두 지울까요? 되돌릴 수 없습니다.')) return;
+    store.progress = {};
+    store.stats = { answered:0, correct:0, today:'', todayCount:0 };
+    store.settings = Object.assign({}, DEFAULT_SETTINGS);
+    saveStore(); applyTheme(); renderHome(); renderSettings();
+    toast('진도를 초기화했습니다');
+  });
+
+  $('#addQBtn').addEventListener('click', () => $('#fileQuestions').click());
+  $('#fileQuestions').addEventListener('change', e => {
+    const f = e.target.files && e.target.files[0];
+    if (!f) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try{
+        const data = JSON.parse(String(reader.result));
+        const qs = Array.isArray(data) ? data : (data.questions || []);
+        if (!qs.length) throw new Error('questions 배열이 비어 있습니다');
+        const okItems = qs.map(normalizeQuestion).filter(Boolean);
+        if (!okItems.length) throw new Error('유효한 문항이 없습니다');
+        const before = QUESTIONS.length;
+        if (!Array.isArray(store.custom.questions)) store.custom.questions = [];
+        store.custom.questions = store.custom.questions.concat(okItems.map(q => ({
+          id:q.id, subject:q.s, concept:q.c, type:q.t, page:q.p, stem:q.q, options:q.o, answer:q.a, explain:q.e, point:q.k
+        })));
+        if (data && Array.isArray(data.subjects)){
+          if (!Array.isArray(store.custom.subjects)) store.custom.subjects = [];
+          store.custom.subjects = store.custom.subjects.concat(data.subjects);
+        }
+        saveStore(); applyCustom(); rebuildIndex(); renderHome();
+        toast((QUESTIONS.length - before) + '문항을 추가했습니다');
+      }catch(err){ toast('불러오기 실패: ' + err.message); }
+    };
+    reader.readAsText(f);
+    e.target.value = '';
+  });
+
+  if (window.matchMedia){
+    const mq = window.matchMedia('(prefers-color-scheme: dark)');
+    const handler = () => { if (store.settings.theme === 'auto') applyTheme(); };
+    if (mq.addEventListener) mq.addEventListener('change', handler);
+    else if (mq.addListener) mq.addListener(handler);
+  }
+}
+
+/* ===== 11. 시작 ===== */
+loadStore();
+applyCustom();
+rebuildIndex();
+applyTheme();
+bindEvents();
+renderHome();
+
+/* 테스트/디버그용 핸들 (앱 동작에는 영향 없음) */
+window.__quiz = {
+  get store(){ return store; },
+  get session(){ return session; },
+  startSession, serveNext, answer, instantiate, poolIds,
+  SUBJECTS, QUESTIONS, TEMPLATES, ALL_IDS: () => ALL_IDS.slice(),
+  prog, wrongIds, masteredCount, saveStore, applyTheme,
+  setTheme(t){ store.settings.theme = t; applyTheme(); }
+};
+</script>
+</body>
+</html>
