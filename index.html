@@ -233,6 +233,28 @@
     background:var(--bg2); border:1px dashed var(--line); border-radius:12px; padding:10px 12px; margin-top:8px;}
   .code-note code{font-size:11px; background:var(--line); padding:1px 4px; border-radius:4px;}
 
+  /* ============ AI (Gemini) ============ */
+  .ai-key-row{display:flex; gap:8px; align-items:center; margin-top:9px;}
+  .ai-input{flex:1; min-width:0; font-family:inherit; font-size:13px; font-weight:600; color:var(--ink);
+    background:var(--bg2); border:1px solid var(--line); border-radius:10px; padding:11px 12px; letter-spacing:-.2px;}
+  .ai-input:focus{outline:none; border-color:var(--brand);}
+  .ai-eye{width:44px; min-width:44px; height:44px; padding:0; font-size:16px;}
+  .ai-btn-row{display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:8px;}
+  .ai-status{font-size:11.5px; margin-top:9px; letter-spacing:-.2px; color:var(--sub); line-height:1.6; word-break:break-all;}
+  .ai-status.ok{color:var(--ok); font-weight:700;}
+  .ai-status.bad{color:var(--bad); font-weight:700;}
+  .pill.ai{background:linear-gradient(135deg,#7c5cff,#2f6bff); color:#fff;}
+  .btn.ai{border-color:transparent; background:linear-gradient(135deg,#7c5cff 0%,#2f6bff 100%); color:#fff;
+    box-shadow:0 8px 20px rgba(97,84,255,.24);}
+  .btn.ai.soft{background:var(--brand-soft); color:var(--brand); box-shadow:none; border:1.5px solid var(--brand-soft);}
+  .ai-load{display:flex; flex-direction:column; align-items:center; gap:11px; padding:26px 8px 30px; text-align:center; font-weight:400;}
+  .ai-load .spin{width:34px; height:34px; border-radius:50%; border:3px solid var(--line); border-top-color:var(--brand);
+    animation:spin .8s linear infinite;}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .ai-load b{font-size:14.5px; letter-spacing:-.3px;}
+  .ai-load span{font-size:11.5px; color:var(--sub); letter-spacing:-.2px; line-height:1.6;}
+  .ai-fail{margin-top:8px; font-size:11.5px; color:var(--bad); letter-spacing:-.2px; line-height:1.6;}
+
   /* ============ 토스트 ============ */
   #toast{position:fixed; left:50%; bottom:calc(24px + env(safe-area-inset-bottom)); transform:translate(-50%,20px);
     background:rgba(20,28,44,.94); color:#fff; font-size:13px; font-weight:700; letter-spacing:-.2px;
@@ -291,6 +313,8 @@
       <p class="action-note" id="mixNote">새 문제 → 복습 → 마스터 순으로 골고루 출제돼요</p>
       <button class="btn" id="startWrong">🎯 오답 집중 모드 <span class="pill wrong" id="wrongBadge">0</span></button>
       <button class="btn ghost" id="startCalc">🧮 계산 문제 랜덤 연습</button>
+      <button class="btn ai" id="startAi" style="display:none">🤖 AI 실전 변형 5문제 <span class="pill ai" style="background:rgba(255,255,255,.22)">Gemini</span></button>
+      <p class="action-note" id="aiHomeNote" style="display:none">같은 개념을 AI가 새 사례·수치로 다시 냅니다</p>
     </div>
 
     <div class="section-title">
@@ -419,6 +443,43 @@
     </div>
 
     <div class="card set-group">
+      <h4>🤖 AI 실시간 변형 (Gemini API)</h4>
+      <div class="set-row" style="display:block">
+        <div class="label">Gemini API 키</div>
+        <div class="desc">이 브라우저에만 저장되고, 공개 저장소 코드·백업 JSON에는 들어가지 않아요</div>
+        <div class="ai-key-row">
+          <input class="ai-input" id="aiKeyInput" type="password" placeholder="여기에 API 키를 붙여넣기"
+                 autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Gemini API 키">
+          <button class="btn small ai-eye" id="aiKeyEye" type="button" aria-label="키 보기" title="키 보기">👁</button>
+        </div>
+        <div class="ai-btn-row">
+          <button class="btn small" id="aiKeySave" type="button">저장</button>
+          <button class="btn small" id="aiKeyClear" type="button" style="color:var(--bad)">삭제</button>
+        </div>
+        <div class="ai-status" id="aiKeyStatus">키가 없어요 — 등록하면 AI 변형 문제를 쓸 수 있어요.</div>
+      </div>
+      <div class="set-row">
+        <div><div class="label">모델</div><div class="desc">기본은 빠른 무료 티어</div></div>
+        <select class="sel" id="aiModelSel">
+          <option value="gemini-2.5-flash">gemini-2.5-flash (기본)</option>
+          <option value="gemini-2.0-flash">gemini-2.0-flash</option>
+        </select>
+      </div>
+      <div class="set-row">
+        <div><div class="label">오답 재출제 시 AI 변형 우선</div><div class="desc">틀린 문제가 다시 나올 때 AI가 만든 새 변형으로</div></div>
+        <label class="switch"><input type="checkbox" id="aiOnWrong"><i></i></label>
+      </div>
+      <div class="set-row">
+        <div><div class="label">연결 테스트</div><div class="desc">키·모델이 실제로 동작하는지 Gemini에 확인</div></div>
+        <button class="btn small" id="aiTestBtn" type="button" style="width:auto">테스트</button>
+      </div>
+      <div class="code-note">
+        발급: <b>aistudio.google.com</b> 접속 → <b>Get API key</b> → <b>Create API key</b> → 키 복사 후 위에 붙여넣기<br>
+        키는 이 기기 브라우저(localStorage)에만 저장됩니다. JSON 내보내기·공개 코드에는 포함되지 않아요.
+      </div>
+    </div>
+
+    <div class="card set-group">
       <h4>학습 기록</h4>
       <div class="set-row">
         <div><div class="label">기록 백업</div><div class="desc">진도·오답·마스터 상태를 JSON 파일로 저장</div></div>
@@ -455,7 +516,7 @@
 
     <input type="file" id="fileRestore" accept="application/json,.json" style="display:none">
     <input type="file" id="fileQuestions" accept="application/json,.json" style="display:none">
-    <p class="footnote" id="storageNote">리스크관리 적응형 퀴즈 v1.0 · 1주차 3과목 탑재<br>학습 기록은 이 기기 브라우저에만 저장됩니다.</p>
+    <p class="footnote" id="storageNote">리스크관리 적응형 퀴즈 v1.1 · 1주차 3과목 탑재 + Gemini AI 변형<br>학습 기록과 API 키는 이 기기 브라우저에만 저장됩니다.</p>
   </section>
 
   <!-- ================= 사용법 ================= -->
@@ -495,10 +556,20 @@
       </p>
     </div>
     <div class="card set-group">
+      <h4>🤖 AI 변형 문제 (Gemini)</h4>
+      <p style="font-size:13.5px; margin:0; line-height:1.75; letter-spacing:-.3px">
+        설정 → <b>AI 실시간 변형</b>에서 Gemini API 키를 등록하면 두 가지가 열립니다.<br>
+        · 답을 본 뒤 <b>🤖 AI 새 변형 문제</b> — 같은 개념(교재 포인트)을 새 사례·수치·함정으로 다시 묻는 문제 1개<br>
+        · 홈의 <b>🤖 AI 실전 변형 5문제</b> — 3과목에서 골고루 AI 문제로 실전 연습<br>
+        키가 없거나 한도·네트워크·형식 오류가 나면 <b>내장 변형 문제로 자연스럽게</b> 이어집니다.<br>
+        AI 문항은 학습 기록의 마스터율 계산에 섞이지 않고, 채점·해설은 일반 문항과 똑같이 동작합니다.
+      </p>
+    </div>
+    <div class="card set-group">
       <h4>기록</h4>
       <p style="font-size:13.5px; margin:0; line-height:1.7; letter-spacing:-.3px">
         진도·오답·마스터 상태는 이 브라우저(localStorage)에 자동 저장됩니다.
-        설정에서 백업 파일로 내보내거나 복원할 수 있어요.
+        설정에서 백업 파일로 내보내거나 복원할 수 있어요. (Gemini API 키는 백업 파일에 포함되지 않습니다)
       </p>
     </div>
   </section>
@@ -1329,7 +1400,7 @@ const LS_KEY = 'nh_risk_adaptive_quiz_v1';
 let STORAGE_OK = true;
 try { localStorage.setItem('__quiz_test__', '1'); localStorage.removeItem('__quiz_test__'); }
 catch(e){ STORAGE_OK = false; }
-const DEFAULT_SETTINGS = { theme:'auto', size:10, variantCycle:true };
+const DEFAULT_SETTINGS = { theme:'auto', size:10, variantCycle:true, aiModel:'gemini-2.5-flash', aiOnWrong:false };
 
 let store = {
   v:1, settings: Object.assign({}, DEFAULT_SETTINGS), progress:{}, stats:{ answered:0, correct:0, today:'', todayCount:0 }
@@ -1385,6 +1456,214 @@ function normalizeQuestion(item){
   };
 }
 
+/* ===== 4-B. Gemini AI 실시간 변형 문제 =====
+   - API 키는 학습 기록(LS_KEY)과 분리된 전용 키에만 저장한다.
+     · 공개 저장소(index.html)에는 키가 절대 들어가지 않는다 (사용자가 설정 화면에서 직접 넣음)
+     · JSON 백업 내보내기는 store만 담으므로 키가 자동 제외된다
+   ===================================================================== */
+const AI_KEY_LS = 'nh_risk_quiz_gemini_key_v1';
+const AI_MODELS = ['gemini-2.5-flash', 'gemini-2.0-flash'];
+const AI_TIMEOUT_MS = 45000;
+const AI_ENDPOINT = 'https://generativelanguage.googleapis.com/v1beta/models/';
+
+const AI = { key:'', storageOk:true, busy:false, lastError:'' };
+const AI_INSTANCES = {};   /* 즉석 생성된 AI 문항 (id → instance). 학습 기록 집계에는 섞지 않음 */
+let aiSeq = 0;
+
+function loadAiKey(){
+  AI.key = ''; AI.storageOk = true;
+  try{ AI.key = localStorage.getItem(AI_KEY_LS) || ''; }
+  catch(e){ AI.storageOk = false; }
+}
+function saveAiKey(k){
+  AI.key = String(k || '').trim();
+  try{ localStorage.setItem(AI_KEY_LS, AI.key); AI.storageOk = true; return true; }
+  catch(e){ AI.storageOk = false; return false; }
+}
+function clearAiKey(){
+  AI.key = '';
+  try{ localStorage.removeItem(AI_KEY_LS); }catch(e){}
+}
+function aiKeyPresent(){ return !!AI.key; }
+function aiModel(){
+  const m = store && store.settings ? store.settings.aiModel : '';
+  return AI_MODELS.indexOf(m) >= 0 ? m : AI_MODELS[0];
+}
+function aiOnWrong(){ return !!(store && store.settings && store.settings.aiOnWrong); }
+function aiEnabled(){ return aiKeyPresent() && aiOnWrong(); }
+function aiMaskKey(k){
+  const s = String(k || '');
+  return s.length >= 8 ? '••••' + s.slice(-4) : '••••';
+}
+function aiErrorText(status, detail){
+  const d = String(detail || '');
+  if (/API key not valid|API_KEY_INVALID|invalid api key/i.test(d)) return 'API 키가 올바르지 않아요. AI Studio에서 확인해 주세요';
+  if (status === 400) return '요청이 거부됐어요(400). 모델 선택과 키를 확인해 주세요';
+  if (status === 401 || status === 403) return '키 권한이 막혔어요(' + status + '). 키를 다시 만들어 주세요';
+  if (status === 429) return '무료 한도(쿼터)를 다 썼어요. 잠시 뒤 다시 시도해 주세요';
+  if (status === 404) return '모델을 찾을 수 없어요(404). 모델을 바꿔 보세요';
+  if (status >= 500) return 'Gemini 서버가 잠시 불안정해요(' + status + ')';
+  return 'Gemini 응답 오류(' + status + ')';
+}
+
+async function geminiCall(body, keyOverride){
+  const key = String(keyOverride || AI.key || '').trim();
+  if (!key) throw new Error('Gemini API 키가 없어요');
+  const url = AI_ENDPOINT + encodeURIComponent(aiModel()) + ':generateContent?key=' + encodeURIComponent(key);
+  const ctrl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+  const timer = ctrl ? setTimeout(() => { try{ ctrl.abort(); }catch(e){} }, AI_TIMEOUT_MS) : null;
+  let res;
+  try{
+    res = await fetch(url, {
+      method:'POST',
+      headers:{ 'Content-Type':'application/json' },
+      body: JSON.stringify(body),
+      signal: ctrl ? ctrl.signal : undefined
+    });
+  }catch(err){
+    if (timer) clearTimeout(timer);
+    throw new Error(err && err.name === 'AbortError' ? '응답이 너무 늦어요(시간 초과)' : '네트워크 오류 — 인터넷 연결을 확인해 주세요');
+  }
+  if (timer) clearTimeout(timer);
+  let data = null;
+  try{ data = await res.json(); }catch(e){ data = null; }
+  if (!res.ok){
+    const detail = data && data.error ? (data.error.message || data.error.status || '') : '';
+    throw new Error(aiErrorText(res.status, detail));
+  }
+  const cand = data && data.candidates && data.candidates[0];
+  const parts = cand && cand.content && cand.content.parts;
+  const text = parts ? parts.map(p => p.text || '').join('') : '';
+  if (!String(text).trim()){
+    const reason = cand && cand.finishReason ? ' (finishReason: ' + cand.finishReason + ')' : '';
+    throw new Error('빈 응답이 왔어요' + reason);
+  }
+  return text;
+}
+
+function aiPromptFor(seed){
+  const subj = SUBJECTS.filter(s => s.id === seed.s)[0];
+  const optText = seed.opts.map((o, i) => (i + 1) + ') ' + o).join('\n');
+  return '아래 기존 문항과 같은 개념을, 다른 사례·수치·선지 함정으로 묻는 새 문제 1개를 만드세요.\n\n'
+    + '[과목] ' + (subj ? subj.name : (seed.s || '')) + '\n'
+    + '[핵심 개념 키] ' + (seed.c || '') + '\n'
+    + '[교재 포인트] ' + (seed.point || '') + '\n'
+    + (seed.p ? '[교재 쪽] ' + seed.p + '\n' : '')
+    + '[기존 문제] ' + seed.stem + '\n'
+    + '[기존 보기]\n' + optText + '\n'
+    + '[기존 정답] ' + (seed.ans + 1) + '번) ' + seed.opts[seed.ans] + '\n'
+    + '[기존 해설] ' + (seed.exp || '') + '\n\n'
+    + '규칙:\n'
+    + '- 농협 리스크관리전문역 시험 스타일의 한국어 문제.\n'
+    + '- type은 "mc"(4지선다) 또는 "ox". 기존과 다른 유형이어도 좋다.\n'
+    + '- mc면 options는 정확히 4개, answer는 정답 보기의 0부터 시작하는 번호(0~3).\n'
+    + '- ox면 options는 ["O","X"], answer는 0 또는 1.\n'
+    + '- 기존 문제를 그대로 베끼지 말고 조합명·금액·상황 같은 새 사례를 넣어라.\n'
+    + '- 오답 보기는 그럴듯한 함정(숫자 바꿔치기, 용어 뒤집기, 예외 조건)으로.\n'
+    + '- explain은 정답 근거 2~3문장, point는 "교재 포인트" 한 줄.\n'
+    + '- JSON 객체 하나만 출력.\n';
+}
+
+function aiBody(prompt){
+  return {
+    systemInstruction:{ parts:[{ text:'당신은 농협 리스크관리전문역 시험 출제위원입니다. 요청에 맞는 새 문제 1개만 JSON으로 만듭니다.' }] },
+    contents:[{ role:'user', parts:[{ text: prompt }] }],
+    generationConfig:{
+      temperature:0.95,
+      topP:0.95,
+      maxOutputTokens:4096,
+      responseMimeType:'application/json',
+      responseSchema:{
+        type:'OBJECT',
+        properties:{
+          type:{ type:'STRING', enum:['mc','ox'] },
+          stem:{ type:'STRING' },
+          options:{ type:'ARRAY', items:{ type:'STRING' } },
+          answer:{ type:'INTEGER' },
+          explain:{ type:'STRING' },
+          point:{ type:'STRING' }
+        },
+        required:['type','stem','options','answer','explain']
+      }
+    }
+  };
+}
+
+function aiParseJson(text){
+  let t = String(text || '').trim();
+  t = t.replace(/^```(?:json)?/i, '').replace(/```$/, '').trim();
+  const a = t.indexOf('{'), b = t.lastIndexOf('}');
+  if (a >= 0 && b > a) t = t.slice(a, b + 1);
+  return JSON.parse(t);
+}
+
+function aiNormalize(obj, seed){
+  if (!obj || typeof obj !== 'object') return null;
+  const type = (String(obj.type || '').toLowerCase() === 'ox') ? 'ox' : 'mc';
+  const stem = String(obj.stem || obj.question || '').trim();
+  if (!stem) return null;
+  let opts, ans;
+  if (type === 'ox'){
+    opts = ['O', 'X'];
+    const raw = obj.answer;
+    if (typeof raw === 'string'){
+      ans = /^(o|true|맞|맞다|0)$/i.test(raw.trim()) ? 0 : 1;
+    } else {
+      ans = Number(raw) === 0 ? 0 : 1;
+    }
+  } else {
+    if (!Array.isArray(obj.options)) return null;
+    opts = obj.options.map(x => String(x == null ? '' : x).trim()).filter(Boolean);
+    if (opts.length < 4) return null;
+    opts = opts.slice(0, 4);
+    let raw = obj.answer;
+    if (typeof raw === 'string'){
+      const hit = opts.findIndex(o => o === raw.trim());
+      if (hit >= 0) raw = hit;
+    }
+    ans = Number(raw);
+    if (!isFinite(ans) || Math.floor(ans) !== ans || ans < 0 || ans > 3) return null;
+  }
+  const point = String(obj.point || '').trim() || (seed && seed.point ? seed.point : '');
+  return {
+    baseId:'', s:(seed ? seed.s : ''), c:(seed ? seed.c : 'ai'), t:type, p:(seed ? (seed.p || '') : ''),
+    stem:stem, opts:opts, ans:ans,
+    exp:String(obj.explain || '').trim(), point:point, ai:true
+  };
+}
+
+async function aiGenerateVariant(seed){
+  AI.lastError = '';
+  const text = await geminiCall(aiBody(aiPromptFor(seed)));
+  let obj;
+  try{ obj = aiParseJson(text); }
+  catch(e){ AI.lastError = '응답을 문제 형식으로 읽지 못했어요'; throw new Error(AI.lastError); }
+  const q = aiNormalize(obj, seed);
+  if (!q){ AI.lastError = 'AI가 만든 문항 형식이 올바르지 않아요'; throw new Error(AI.lastError); }
+  return q;
+}
+
+async function aiTestConnection(key){
+  const t0 = Date.now();
+  const body = {
+    contents:[{ role:'user', parts:[{ text:'연결 테스트입니다. {"ok":true} 형태의 JSON만 출력하세요.' }] }],
+    generationConfig:{ temperature:0, maxOutputTokens:256, responseMimeType:'application/json' }
+  };
+  await geminiCall(body, key);
+  return { ms: Math.max(1, Date.now() - t0) };
+}
+
+function aiNewInstance(v, seed){
+  const id = 'ai-' + Date.now().toString(36) + '-' + (++aiSeq);
+  v.baseId = id;
+  v.s = seed ? seed.s : '';
+  v.c = (seed && seed.c) || 'ai';
+  v.p = seed ? (seed.p || '') : '';
+  v.ai = true;
+  AI_INSTANCES[id] = v;
+  return v;
+}
+
 /* ===== 5. 파생 데이터 ===== */
 let BY_ID = {};
 let ALL_IDS = [];
@@ -1398,7 +1677,10 @@ function prog(id){
   if (!store.progress[id]) store.progress[id] = { seen:0, w:0, streak:0, status:'new', last:0, ok:0 };
   return store.progress[id];
 }
-function subjectOf(id){ return BY_ID[id] ? BY_ID[id].s : ''; }
+function subjectOf(id){
+  if (BY_ID[id]) return BY_ID[id].s;
+  return AI_INSTANCES[id] ? AI_INSTANCES[id].s : '';
+}
 function idsOfSubject(sid){
   return ALL_IDS.filter(id => subjectOf(id) === sid);
 }
@@ -1467,19 +1749,28 @@ function maybeVariant(id){
 }
 
 function serveNext(){
+  return serveNextInner();
+}
+
+let serveToken = 0;
+
+async function serveNextInner(){
   if (!session || session.finished) return;
+  if (session.mode === 'ai') return serveNextAi();
   if (session.count >= session.target){ return finishSession(); }
+
+  const token = ++serveToken;
 
   /* 오답 재출제 큐: {id, after} — after가 0 이하가 되면 출제. 매 문제마다 1씩 줄어듦 */
   session.queue.forEach(e => { if (typeof e === 'object' && e) e.after -= 1; });
-  let id = null;
+  let id = null, fromRetry = false;
   for (let i = 0; i < session.queue.length; i++){
     const e = session.queue[i];
     const cand = (typeof e === 'object' && e) ? e.id : e;
     const ready = (typeof e === 'object' && e) ? e.after <= 0 : true;
     if (!ready) continue;
     if (!session.subject || subjectOf(cand) === session.subject || session.mode === 'single' || session.mode === 'wrong'){
-      id = cand; session.queue.splice(i, 1); break;
+      id = cand; fromRetry = true; session.queue.splice(i, 1); break;
     }
   }
   if (!id) id = pickFromPool();
@@ -1487,14 +1778,164 @@ function serveNext(){
 
   id = maybeVariant(id);
   session.recent.push(id);
-  session.instance = instantiate(id);
   session.answered = false;
   session.answeredChoice = null;
+  session.loading = false;
+
+  const seed = instantiate(id);
+  if (!seed){ return finishSession(); }
+  session.instance = seed;
+
+  /* 오답 재출제인데 'AI 변형 우선'이 켜져 있으면 같은 개념을 AI로 새로 만든다.
+     진행도(연속 정답 등)는 원래 문항 id에 그대로 기록된다. 실패하면 내장 변형으로 이어진다. */
+  const wantAi = fromRetry && aiEnabled() && !AI_INSTANCES[id] && !isTemplateId(id);
+  if (wantAi){
+    session.loading = true;
+    renderQuiz();
+    window.scrollTo({ top:0, behavior:'instant' });
+    let v = null;
+    try{ v = await aiGenerateVariant(seed); }
+    catch(e){ AI.lastError = (e && e.message) || 'AI 오류'; }
+    if (token !== serveToken || !session || session.finished) return;
+    if (!quizScreenVisible()) return;
+    session.loading = false;
+    if (v){
+      v.baseId = id; v.s = seed.s; v.c = seed.c || 'ai'; v.p = seed.p || ''; v.ai = true;
+      session.instance = v;
+      toast('🤖 AI 변형 문제로 다시 냈어요');
+    } else {
+      session.instance = instantiate(id);
+      toast((AI.lastError || 'AI 변형 실패') + ' — 내장 변형 문제로 이어갈게요');
+    }
+  }
   renderQuiz();
   window.scrollTo({ top:0, behavior:'instant' });
 }
 
+function isTemplateId(id){ return TEMPLATES.some(t => t.id === id); }
+function quizScreenVisible(){
+  const el = document.getElementById('screen-quiz');
+  return !!(el && el.classList.contains('active'));
+}
+
+/* ===== 6-B. AI 실전 변형 세션 (홈의 🤖 AI 실전 변형 5문제) ===== */
+function startAiSession(){
+  if (!aiKeyPresent()){
+    showScreen('settings');
+    toast('먼저 Gemini API 키를 등록해 주세요');
+    return;
+  }
+  session = {
+    mode:'ai', subject:null, target:5, queue:[], recent:[], count:0, correct:0, mastered:0,
+    answered:false, instance:null, history:[], finished:false, loading:true
+  };
+  showScreen('quiz');
+  serveNextAi();
+}
+
+function pickAiSeed(){
+  const recent = session ? session.recent.slice(-8) : [];
+  const cands = ALL_IDS.filter(id => {
+    if (recent.indexOf(id) >= 0) return false;
+    if (AI_INSTANCES[id]) return false;
+    const q = BY_ID[id];
+    if (!q || q.t === 'calc') return false;
+    const subj = SUBJECTS.filter(s => s.id === q.s)[0];
+    return !!(subj && (subj.ready || idsOfSubject(q.s).length));
+  });
+  const pool = cands.length ? cands : ALL_IDS.filter(id => BY_ID[id] && BY_ID[id].t !== 'calc');
+  if (!pool.length) return null;
+  return pool[Math.floor(Math.random() * pool.length)];
+}
+
+async function serveNextAi(){
+  if (!session || session.finished) return;
+  if (session.count >= session.target) return finishSession();
+
+  const token = ++serveToken;
+  session.loading = true;
+  session.answered = false;
+  session.answeredChoice = null;
+  renderQuiz();
+  window.scrollTo({ top:0, behavior:'instant' });
+
+  const seedId = pickAiSeed();
+  const seed = seedId ? instantiate(seedId) : null;
+  if (!seed){ session.loading = false; return finishSession(true); }
+  session.recent.push(seedId);
+
+  let v = null;
+  try{ v = await aiGenerateVariant(seed); }
+  catch(e){ AI.lastError = (e && e.message) || 'AI 오류'; }
+  if (token !== serveToken || !session || session.finished) return;
+  if (!quizScreenVisible()) return;
+  session.loading = false;
+
+  if (v){
+    session.instance = aiNewInstance(v, seed);
+    toast('🤖 AI 변형 문제 ' + (session.count + 1) + ' / ' + session.target);
+    renderQuiz();
+  } else {
+    toast((AI.lastError || 'AI 문제를 만들지 못했어요') + ' — 내장 변형 문제로 이어갑니다');
+    const sibs = siblingsOf(seedId);
+    const fallbackId = sibs.length ? pickSibling(seedId) : seedId;
+    session.recent.push(fallbackId);
+    session.instance = instantiate(fallbackId);
+    renderQuiz();
+  }
+  window.scrollTo({ top:0, behavior:'instant' });
+}
+
+/* 피드백 화면의 🤖 AI 새 변형 문제 */
+async function aiVariantFromFeedback(btn, seed){
+  if (!seed) return;
+
+  if (!aiKeyPresent()){
+    toast('AI 키가 없어 내장 변형 문제로 이어갈게요');
+    aiFallbackSibling(seed.baseId);
+    return;
+  }
+
+  btn.disabled = true;
+  btn.textContent = '🤖 만드는 중…';
+  const token = ++serveToken;
+  let v = null;
+  try{ v = await aiGenerateVariant(seed); }
+  catch(e){ AI.lastError = (e && e.message) || 'AI 오류'; }
+  if (token !== serveToken || !session) return;
+  if (!quizScreenVisible()) return;
+
+  if (!v){
+    if (btn.isConnected){ btn.disabled = false; btn.textContent = '🤖 AI 새 변형 문제'; }
+    toast((AI.lastError || 'AI 변형 실패') + ' — 내장 변형으로 이어갈게요');
+    aiFallbackSibling(seed.baseId);
+    return;
+  }
+
+  const inst = aiNewInstance(v, seed);
+  inst.fromBase = seed.baseId;
+  session.queue.unshift({ id: inst.baseId, after: 0 });
+  if (session.count >= session.target) session.target = session.count + 1;
+  serveNext();
+}
+
+/* AI를 못 쓸 때 같은 개념의 내장 변형 문제로 자연스럽게 넘긴다 */
+function aiFallbackSibling(baseId){
+  if (!session) return;
+  const sibs = siblingsOf(baseId);
+  if (sibs.length){
+    session.queue.unshift({ id: pickSibling(baseId), after: 0 });
+    if (session.count >= session.target) session.target = session.count + 1;
+    serveNext();
+    return;
+  }
+  if (AI_INSTANCES[baseId]){
+    toast('설정 → AI 실시간 변형에서 Gemini API 키를 등록하면 AI 문제가 나와요');
+  }
+}
+
 function instantiate(id){
+  if (AI_INSTANCES[id]) return AI_INSTANCES[id];
   const tpl = TEMPLATES.filter(t => t.id === id)[0];
   if (tpl) return tpl.gen();
   const q = BY_ID[id];
@@ -1600,6 +2041,16 @@ function renderHome(){
     ? '새 문제 + 복습 ' + wb + '개를 섞어서 출제해요'
     : '새 문제 위주로 골고루 출제돼요';
 
+  /* Gemini 키가 있으면 AI 실전 변형 버튼을 드러낸다 */
+  const aiBtn = $('#startAi');
+  const aiNote = $('#aiHomeNote');
+  const aiOn = aiKeyPresent();
+  if (aiBtn){
+    aiBtn.style.display = aiOn ? '' : 'none';
+    if (aiOn) aiBtn.innerHTML = '🤖 AI 실전 변형 5문제 <span class="pill ai" style="background:rgba(255,255,255,.22)">' + escapeHtml(aiModel()) + '</span>';
+  }
+  if (aiNote) aiNote.style.display = aiOn ? '' : 'none';
+
   /* 과목 목록 */
   const list = $('#subjectList');
   list.innerHTML = '';
@@ -1625,12 +2076,15 @@ function renderHome(){
 }
 
 function renderQuiz(isFeedback){
-  if (!session || !session.instance) return;
+  if (!session) return;
+  if (session.loading){ renderQuizLoading(); return; }
+  if (!session.instance) return;
   const inst = session.instance;
   const subj = SUBJECTS.filter(s => s.id === inst.s)[0];
   const p = prog(inst.baseId);
   const modeLabel = session.mode === 'wrong' ? '오답 집중 모드'
     : session.mode === 'calc' ? '계산 문제 연습'
+    : session.mode === 'ai' ? 'AI 실전 변형'
     : session.mode === 'single' ? '단일 문제'
     : session.mode === 'subject' ? '과목 학습' : '적응형 학습';
 
@@ -1642,6 +2096,7 @@ function renderQuiz(isFeedback){
 
   const badges = [];
   badges.push('<span class="pill gray">' + (TYPE_LABEL[inst.t] || '문제') + '</span>');
+  if (inst.ai) badges.push('<span class="pill ai">🤖 AI 변형</span>');
   if (inst.p) badges.push('<span class="pill gray">' + escapeHtml(inst.p) + '</span>');
   badges.push('<span class="pill ' + (p.status || 'new') + '">' + (STATUS_LABEL[p.status] || '신규') + '</span>');
   if (p.seen > 0) badges.push('<span class="pill gray">' + p.seen + '번째 도전</span>');
@@ -1729,6 +2184,15 @@ function renderQuiz(isFeedback){
     next.addEventListener('click', () => serveNext());
     acts.appendChild(next);
 
+    /* AI 새 변형 문제 — 같은 과목·핵심 개념·교재 포인트로 새 문제 1개 */
+    const aiBtn = document.createElement('button');
+    aiBtn.className = 'btn small ai' + (aiKeyPresent() ? '' : ' soft');
+    aiBtn.id = 'aiVariantBtn';
+    aiBtn.type = 'button';
+    aiBtn.textContent = '🤖 AI 새 변형 문제';
+    aiBtn.addEventListener('click', () => aiVariantFromFeedback(aiBtn, inst));
+    acts.appendChild(aiBtn);
+
     const sib = siblingsOf(inst.baseId);
     if (sib.length){
       const row = document.createElement('div');
@@ -1760,6 +2224,22 @@ function renderQuiz(isFeedback){
   const m = masteredCount(ALL_IDS);
   const acc = session.count ? Math.round(session.correct / session.count * 100) : 0;
   $('#quizFoot').textContent = '정답률 ' + acc + '% · 전체 마스터 ' + Math.round(m / total * 100) + '% (' + m + '/' + total + ')';
+}
+
+function renderQuizLoading(){
+  const subj = session && session.subject ? SUBJECTS.filter(s => s.id === session.subject)[0] : null;
+  $('#quizSubject').textContent = (subj ? subj.name : 'AI 실전 변형') + ' · 🤖 생성 중';
+  $('#quizMode').textContent = session.mode === 'ai' ? 'Gemini 실전 변형' : 'Gemini 변형 문제';
+  $('#quizCount').textContent = ((session.count || 0) + 1) + ' / ' + (session.target === Infinity ? '∞' : session.target);
+  const base = session.target === Infinity ? 10 : Math.max(1, session.target);
+  $('#quizBar').style.width = Math.min(100, ((session.count || 0) / base) * 100) + '%';
+  $('#qBadges').innerHTML = '<span class="pill ai">🤖 Gemini</span><span class="pill gray">생성 중</span>';
+  $('#qStem').innerHTML = '<div class="ai-load"><div class="spin"></div><b>AI가 새 변형 문제를 만들고 있어요</b>'
+    + '<span>' + escapeHtml(aiModel()) + ' · 보통 2~5초 걸려요<br>같은 개념을 새 사례·수치로 다시 묻습니다</span></div>';
+  $('#qOptions').innerHTML = '';
+  $('#qFeedback').innerHTML = '';
+  $('#qActions').innerHTML = '';
+  $('#quizFoot').textContent = 'Gemini에 문제를 요청하는 중입니다…';
 }
 
 function siblingsOf(id){
@@ -1797,8 +2277,8 @@ function renderResult(){
   const box = $('#resultReview');
   if (wrongs.length){
     const rows = wrongs.slice(0, 6).map(h => {
-      const q = BY_ID[h.id];
-      const full = q ? (q.q || '').split('\n')[0] : h.id; const label = full.length > 46 ? full.slice(0, 46) + '…' : full;
+      const q = BY_ID[h.id] || AI_INSTANCES[h.id];
+      const full = q ? (q.q || q.stem || '').split('\n')[0] : h.id; const label = full.length > 46 ? full.slice(0, 46) + '…' : full;
       return '<div class="review-item"><span>✕</span><span><b>' + escapeHtml(label) + '</b></span></div>';
     }).join('');
     box.innerHTML = '<div class="review-list">' + rows + (wrongs.length > 6 ? '<div class="review-item">외 ' + (wrongs.length - 6) + '문항</div>' : '') + '</div>';
@@ -1854,7 +2334,7 @@ function renderSettings(){
   const note = $('#storageNote');
   if (note){
     note.innerHTML = STORAGE_OK
-      ? '리스크관리 적응형 퀴즈 v1.0 · 1주차 3과목 탑재<br>학습 기록은 이 기기 브라우저에만 저장됩니다.'
+      ? '리스크관리 적응형 퀴즈 v1.1 · 1주차 3과목 탑재 + Gemini AI 변형<br>학습 기록과 API 키는 이 기기 브라우저에만 저장됩니다.'
       : '⚠️ 이 브라우저에서는 기록 저장이 막혀 있어요.<br>앱은 그대로 쓸 수 있지만, 창을 닫으면 진도가 사라집니다.';
   }
   document.querySelectorAll('#themeSeg button').forEach(b => {
@@ -1862,6 +2342,37 @@ function renderSettings(){
   });
   $('#sizeSel').value = String(store.settings.size);
   $('#variantToggle').checked = !!store.settings.variantCycle;
+  renderAiSettings();
+}
+
+function renderAiSettings(){
+  const inp = $('#aiKeyInput');
+  if (inp){
+    inp.value = '';
+    inp.type = 'password';
+    inp.placeholder = AI.key ? '저장된 키 사용 중' : '여기에 API 키를 붙여넣기';
+  }
+  const eye = $('#aiKeyEye');
+  if (eye) eye.textContent = '👁';
+  const sel = $('#aiModelSel');
+  if (sel) sel.value = aiModel();
+  const sw = $('#aiOnWrong');
+  if (sw) sw.checked = aiOnWrong();
+  const clr = $('#aiKeyClear');
+  if (clr) clr.disabled = !AI.key;
+  aiSetStatus(
+    AI.key ? 'ok' : '',
+    AI.key
+      ? '✅ 키 저장됨 ' + aiMaskKey(AI.key) + ' · ' + aiModel() + (AI.storageOk ? '' : ' · ⚠ 이 브라우저 저장이 막혀 새로고침하면 사라집니다')
+      : '키가 없어요 — 등록하면 AI 변형 문제를 쓸 수 있어요.'
+  );
+}
+
+function aiSetStatus(kind, msg){
+  const st = $('#aiKeyStatus');
+  if (!st) return;
+  st.className = 'ai-status' + (kind ? ' ' + kind : '');
+  st.textContent = msg;
 }
 
 /* ===== 8. 테마 ===== */
@@ -1915,6 +2426,7 @@ function bindEvents(){
     startSession('wrong');
   });
   $('#startCalc').addEventListener('click', () => startSession('calc'));
+  $('#startAi').addEventListener('click', startAiSession);
 
   $('#openNote').addEventListener('click', () => showScreen('note'));
   $('#openSettings').addEventListener('click', () => showScreen('settings'));
@@ -1952,6 +2464,7 @@ function bindEvents(){
   });
 
   $('#backupBtn').addEventListener('click', () => {
+    /* 보안: API 키는 store 밖(전용 localStorage 키)에 있으므로 이 payload에 절대 들어가지 않음 */
     const payload = { app:'리스크관리 적응형 퀴즈', v:1, exportedAt:new Date().toISOString(),
       settings:store.settings, progress:store.progress, stats:store.stats, custom:store.custom };
     download('리스크관리_적응형퀴즈_기록_' + todayKey() + '.json', JSON.stringify(payload, null, 2));
@@ -2017,6 +2530,74 @@ function bindEvents(){
     e.target.value = '';
   });
 
+  /* ===== Gemini AI 설정 ===== */
+  const aiInput = $('#aiKeyInput');
+  if (aiInput){
+    aiInput.addEventListener('input', () => {
+      aiSetStatus('', aiInput.value.trim() ? '입력됨 — 저장을 눌러 이 브라우저에 보관하세요' : '키가 없어요 — 등록하면 AI 변형 문제를 쓸 수 있어요.');
+    });
+  }
+  $('#aiKeyEye').addEventListener('click', () => {
+    const inp = $('#aiKeyInput');
+    const show = inp.type === 'password';
+    inp.type = show ? 'text' : 'password';
+    $('#aiKeyEye').textContent = show ? '🙈' : '👁';
+    $('#aiKeyEye').setAttribute('aria-label', show ? '키 가리기' : '키 보기');
+  });
+  $('#aiKeySave').addEventListener('click', () => {
+    const typed = ($('#aiKeyInput').value || '').trim();
+    const key = typed || AI.key;
+    if (!key){ toast('API 키를 먼저 입력해 주세요'); return; }
+    const ok = saveAiKey(key);
+    $('#aiKeyInput').value = '';
+    renderAiSettings();
+    renderHome();
+    toast(ok && AI.storageOk ? 'API 키를 저장했습니다' : '키를 적용했지만 브라우저 저장이 막혀 있어요');
+  });
+  $('#aiKeyClear').addEventListener('click', () => {
+    if (!AI.key){ toast('저장된 키가 없어요'); return; }
+    if (!confirm('이 브라우저에 저장된 Gemini API 키를 삭제할까요?')) return;
+    clearAiKey();
+    renderAiSettings();
+    renderHome();
+    toast('API 키를 삭제했습니다');
+  });
+  $('#aiModelSel').addEventListener('change', e => {
+    const v = e.target.value;
+    store.settings.aiModel = AI_MODELS.indexOf(v) >= 0 ? v : AI_MODELS[0];
+    saveStore();
+    renderAiSettings();
+    renderHome();
+    toast('모델: ' + aiModel());
+  });
+  $('#aiOnWrong').addEventListener('change', e => {
+    store.settings.aiOnWrong = !!e.target.checked;
+    saveStore();
+    if (e.target.checked && !aiKeyPresent()) toast('키를 먼저 등록해야 AI 변형이 나옵니다');
+    else toast(e.target.checked ? '오답 재출제 때 AI 변형을 먼저 씁니다' : '오답 재출제는 내장 변형으로 돌아갑니다');
+  });
+  $('#aiTestBtn').addEventListener('click', async () => {
+    const btn = $('#aiTestBtn');
+    const typed = ($('#aiKeyInput').value || '').trim();
+    const key = typed || AI.key;
+    if (!key){ aiSetStatus('bad', '⚠️ 키를 먼저 입력해 주세요'); toast('키를 먼저 입력해 주세요'); return; }
+    const label = btn.textContent;
+    btn.disabled = true;
+    btn.textContent = '확인 중…';
+    aiSetStatus('', 'Gemini에 연결해 보는 중… (' + aiModel() + ')');
+    try{
+      const info = await aiTestConnection(key);
+      aiSetStatus('ok', '✅ 연결 정상 · ' + aiModel() + ' · ' + info.ms + 'ms' + (typed && !AI.key ? ' · 저장을 누르면 보관됩니다' : ''));
+      toast('Gemini 연결 정상');
+    }catch(err){
+      const msg = (err && err.message) || '연결 실패';
+      aiSetStatus('bad', '⚠️ ' + msg);
+      toast('연결 실패 — ' + msg);
+    }
+    btn.disabled = false;
+    btn.textContent = label;
+  });
+
   if (window.matchMedia){
     const mq = window.matchMedia('(prefers-color-scheme: dark)');
     const handler = () => { if (store.settings.theme === 'auto') applyTheme(); };
@@ -2027,6 +2608,7 @@ function bindEvents(){
 
 /* ===== 11. 시작 ===== */
 loadStore();
+loadAiKey();
 applyCustom();
 rebuildIndex();
 applyTheme();
@@ -2037,9 +2619,14 @@ renderHome();
 window.__quiz = {
   get store(){ return store; },
   get session(){ return session; },
+  get ai(){ return AI; },
   startSession, serveNext, answer, instantiate, poolIds,
   SUBJECTS, QUESTIONS, TEMPLATES, ALL_IDS: () => ALL_IDS.slice(),
   prog, wrongIds, masteredCount, saveStore, applyTheme,
+  showScreen, renderHome, renderQuiz, renderSettings,
+  AI_INSTANCES, aiModel, aiKeyPresent, aiGenerateVariant, aiVariantFromFeedback,
+  aiNormalize, aiParseJson, aiBody, aiPromptFor, aiErrorText, aiTestConnection,
+  startAiSession, serveNextAi,
   setTheme(t){ store.settings.theme = t; applyTheme(); }
 };
 </script>
