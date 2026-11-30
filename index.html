@@ -3572,6 +3572,28 @@ async function serveNextAi(preferSeedId){
   if (!session || session.finished) return;
   if (session.count >= session.target) return finishSession();
 
+  /* 틀린 AI 변형 문제는 3~5문제 뒤 같은 문제로 다시 낸다(세션 안 재출제 — 저장된 문항을 그대로 사용) */
+  session.queue.forEach(e => { if (typeof e === 'object' && e) e.after -= 1; });
+  for (let i = 0; i < session.queue.length; i++){
+    const e = session.queue[i];
+    const cand = (typeof e === 'object' && e) ? e.id : e;
+    if (typeof e === 'object' && e.after > 0) continue;
+    const inst = AI_INSTANCES[cand] || instantiate(cand);
+    if (!inst) continue;
+    if (prog(cand).status === 'master'){ session.queue.splice(i, 1); i -= 1; continue; }
+    session.queue.splice(i, 1);
+    session.loading = false;
+    session.aiError = '';
+    session.answered = false;
+    session.answeredChoice = null;
+    session.instance = inst;
+    session.recent.push(cand);
+    renderQuiz();
+    toast('🔁 틀린 AI 변형 문제를 다시 냅니다');
+    window.scrollTo({ top:0, behavior:'instant' });
+    return;
+  }
+
   const token = ++serveToken;
   session.loading = true;
   session.aiError = '';
