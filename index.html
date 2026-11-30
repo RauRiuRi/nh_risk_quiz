@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#2f6bff">
 <title>리스크관리 적응형 퀴즈 · 농협 리스크관리전문역 6기</title>
+<meta name="app-version" content="v2.0 · 2주차 신용평가모형">
 <style>
   /* ============ 테마 변수 ============ */
   :root{
@@ -266,6 +267,58 @@
     body{padding-top:10px;}
     .app{padding:0 20px 40px;}
   }
+
+  /* ============ 핵심 요약 탭 ============ */
+  .tools{grid-template-columns:1fr 1fr;}
+  .chips{display:flex; gap:7px; overflow-x:auto; margin:4px -16px 10px; padding:2px 16px 6px; scrollbar-width:none;}
+  .chips::-webkit-scrollbar{display:none;}
+  .chip{flex:0 0 auto; border:1.5px solid var(--line); background:var(--card); color:var(--sub); font-family:inherit;
+    font-size:12.5px; font-weight:800; padding:8px 13px; border-radius:999px; cursor:pointer; white-space:nowrap; letter-spacing:-.3px;}
+  .chip.on{background:var(--brand); color:#fff; border-color:var(--brand); box-shadow:0 4px 12px rgba(47,107,255,.25);}
+  [data-theme="dark"] .chip.on{color:#08111f;}
+  .searchbox{display:flex; align-items:center; gap:8px; background:var(--card); border:1.5px solid var(--line);
+    border-radius:14px; padding:10px 12px; margin:0 0 12px; box-shadow:var(--shadow-sm);}
+  .searchbox span{font-size:14px; opacity:.7;}
+  .searchbox input{flex:1; min-width:0; border:0; background:transparent; color:var(--ink); font-family:inherit;
+    font-size:14px; font-weight:600; letter-spacing:-.3px; outline:none;}
+  .sumhead{font-size:12px; color:var(--sub); margin:0 2px 9px; font-weight:700; letter-spacing:-.2px;}
+  .acc{border:1px solid var(--line); border-radius:16px; background:var(--card); box-shadow:var(--shadow-sm); margin-bottom:9px; overflow:hidden;}
+  .acc>summary{list-style:none; cursor:pointer; padding:13px 14px; display:flex; align-items:center; gap:9px;
+    font-weight:800; font-size:14px; letter-spacing:-.4px; color:var(--ink);}
+  .acc>summary::-webkit-details-marker{display:none;}
+  .acc>summary .n{width:22px; height:22px; border-radius:7px; background:var(--brand-soft); color:var(--brand);
+    font-size:11px; display:flex; align-items:center; justify-content:center; font-weight:900; flex:0 0 22px;}
+  .acc>summary .cv{margin-left:auto; color:var(--sub); font-size:11px; transition:transform .15s ease;}
+  .acc[open]>summary .cv{transform:rotate(180deg);}
+  .acc .accbody{padding:0 14px 12px;}
+  .subacc{border-top:1px solid var(--line); padding:8px 0 4px;}
+  .subacc>summary{list-style:none; cursor:pointer; font-size:13px; font-weight:800; color:var(--brand);
+    display:flex; gap:6px; align-items:center; letter-spacing:-.3px; padding:4px 0;}
+  .subacc>summary::-webkit-details-marker{display:none;}
+  .subacc>summary .sc{margin-left:auto; color:var(--sub); font-size:10px;}
+  .subacc[open]>summary .sc{transform:rotate(180deg);}
+  .sum{font-size:13.2px; line-height:1.72; color:var(--ink); letter-spacing:-.2px; word-break:keep-all; padding-top:2px;}
+  .sum p{margin:0 0 8px;}
+  .sum p:last-child{margin-bottom:0;}
+  .sum b{font-weight:800;}
+  .sum .small,.sum p.small{font-size:12px; color:var(--sub); line-height:1.6;}
+  .sum table{border-collapse:collapse; width:100%; font-size:12.5px; line-height:1.55; margin:8px 0 10px;}
+  .sum table{table-layout:fixed;}
+  .sum th{background:var(--bg2); color:var(--ink); font-weight:800; padding:7px 8px; text-align:center;
+    border:1px solid var(--line); font-size:12px; word-break:keep-all;}
+  .sum td{padding:7px 8px; border:1px solid var(--line); vertical-align:top; word-break:keep-all; overflow-wrap:anywhere;}
+  .sum table[data-cols="2"] td:first-child,.sum table[data-cols="2"] th:first-child{width:34%;}
+  .sum td[align="center"]{text-align:center;}
+  .sum .box{border-radius:11px; padding:9px 11px; margin:8px 0; font-size:12.5px; line-height:1.62;
+    background:var(--bg2); border-left:3px solid var(--sub);}
+  .sum .box.tip{background:var(--warn-bg); border-left-color:var(--warn);}
+  .sum .box.info{background:var(--brand-soft); border-left-color:var(--brand);}
+  .sum .box.warn{background:var(--bad-bg); border-left-color:var(--bad);}
+  .sum .box.ok{background:var(--ok-bg); border-left-color:var(--ok);}
+  .srchinfo{font-size:12px; color:var(--sub); margin:0 2px 8px; font-weight:700;}
+  .srchitem{border:1px solid var(--line); background:var(--card); border-radius:14px; padding:11px 12px; margin-bottom:8px; box-shadow:var(--shadow-sm);}
+  .srchitem .sh{font-size:11.5px; color:var(--sub); font-weight:800; margin-bottom:5px; letter-spacing:-.2px;}
+  .srchitem .sum{padding-top:0; font-size:12.8px;}
 </style>
 </head>
 <body>
@@ -276,7 +329,7 @@
     <div class="hero">
       <div class="hero-top">
         <div>
-          <div class="eyebrow">농협 리스크관리전문역 과정 6기 · 1주차</div>
+          <div class="eyebrow">농협 리스크관리전문역 과정 6기 · 2주차</div>
           <h1>리스크관리<br>적응형 퀴즈</h1>
         </div>
         <button class="theme-btn" id="themeBtn" title="화면 모드 바꾸기">🌙</button>
@@ -318,7 +371,7 @@
     </div>
 
     <div class="section-title">
-      <h3>과목별 학습</h3><span>1주차 3과목 탑재 · 2주차 대기</span>
+      <h3>과목별 학습</h3><span id="subjectLine">2주차 8과목 · 신용평가 탑재</span>
     </div>
     <div class="subjects" id="subjectList"></div>
 
@@ -334,12 +387,13 @@
     </div>
 
     <div class="tools">
+      <button class="btn" id="openSummary"><i>📘</i>핵심 요약</button>
       <button class="btn" id="openNote"><i>📕</i>오답 노트</button>
       <button class="btn" id="openSettings"><i>⚙️</i>설정·백업</button>
       <button class="btn" id="openHelp"><i>❓</i>사용법</button>
     </div>
 
-    <p class="footnote" id="footNote">2주차 교재 사진·녹음을 주시면 과목과 문항을 바로 추가해 드려요.<br>(교재/녹음 추가 대기 중)</p>
+    <p class="footnote" id="footNote">2주차 나머지 7과목은 교재·녹음을 주시면 바로 탑재해요.<br>1주차 3과목은 설정에서 켜면 다시 보입니다.</p>
   </section>
 
   <!-- ================= 퀴즈 ================= -->
@@ -406,6 +460,23 @@
     <p class="footnote">연속 2번 맞히면 마스터가 되어 이 목록에서 빠져요.</p>
   </section>
 
+  <!-- ================= 핵심 요약 ================= -->
+  <section id="screen-summary" class="screen">
+    <div class="sub-head">
+      <button class="icon-btn" data-home="1" aria-label="홈으로">←</button>
+      <h2>핵심 요약</h2>
+      <span class="pill gray" id="sumBadge">요약</span>
+    </div>
+    <div class="chips" id="sumSubjects"></div>
+    <div class="searchbox">
+      <span aria-hidden="true">🔍</span>
+      <input id="sumSearch" type="text" inputmode="search" enterkeyhint="search"
+             placeholder="요약에서 키워드 검색 (예: 신용조사, 18등급)" autocomplete="off" aria-label="요약 검색">
+    </div>
+    <div id="sumBody"></div>
+    <p class="footnote">교재 본문·필기 그대로 정리한 요약입니다. 문제는 홈의 과목 학습에서 풀 수 있어요.</p>
+  </section>
+
   <!-- ================= 설정 ================= -->
   <section id="screen-settings" class="screen">
     <div class="sub-head">
@@ -431,6 +502,14 @@
           <option value="15">15문항</option>
           <option value="20">20문항</option>
         </select>
+      </div>
+    </div>
+
+    <div class="card set-group">
+      <h4>과목 표시</h4>
+      <div class="set-row">
+        <div><div class="label">1주차 과목 보기</div><div class="desc">지난주 3과목(93문항)은 지우지 않고 숨겨 뒀어요. 켜면 홈·오답·요약에 다시 나옵니다</div></div>
+        <label class="switch"><input type="checkbox" id="week1Toggle"><i></i></label>
       </div>
     </div>
 
@@ -510,13 +589,13 @@
     <div class="card set-group">
       <h4>교재·녹음</h4>
       <div class="set-row">
-        <div><div class="label">2주차 대기 중</div><div class="desc">신용평가모형 등 새 과목은 교재 사진·녹음을 주시면 바로 추가됩니다</div></div>
+        <div><div class="label">2주차 진행 상황</div><div class="desc">신용평가모형 탑재 완료 · 나머지 7과목은 교재 사진·녹음을 주시면 바로 추가됩니다</div></div>
       </div>
     </div>
 
     <input type="file" id="fileRestore" accept="application/json,.json" style="display:none">
     <input type="file" id="fileQuestions" accept="application/json,.json" style="display:none">
-    <p class="footnote" id="storageNote">리스크관리 적응형 퀴즈 v1.1 · 1주차 3과목 탑재 + Gemini AI 변형<br>학습 기록과 API 키는 이 기기 브라우저에만 저장됩니다.</p>
+    <p class="footnote" id="storageNote">리스크관리 적응형 퀴즈 v2.0 · 2주차 신용평가모형 탑재 + 핵심 요약 탭<br>학습 기록과 API 키는 이 기기 브라우저에만 저장됩니다.</p>
   </section>
 
   <!-- ================= 사용법 ================= -->
@@ -537,6 +616,15 @@
         시험 전날 밤에 이걸 쓰면 됩니다.
       </p>
     </div>
+    <div class="card set-group">
+      <h4>📘 핵심 요약</h4>
+      <p style="font-size:13.5px; margin:0; line-height:1.75; letter-spacing:-.3px">
+        홈의 <b>📘 핵심 요약</b>에서 과목별 요약 카드와 표를 봅니다. 위쪽 칩으로 과목을 바꾸고,
+        검색창에 <b>신용조사</b>·<b>18등급</b>처럼 키워드를 넣으면 모든 과목 요약에서 찾아 줍니다.<br>
+        설정에서 <b>1주차 과목 보기</b>를 켜면 지난주 3과목 요약도 함께 나옵니다.
+      </p>
+    </div>
+
     <div class="card set-group">
       <h4>매번 다른 문제처럼</h4>
       <p style="font-size:13.5px; margin:0; line-height:1.75; letter-spacing:-.3px">
@@ -587,16 +675,30 @@
 
 /* ===== 1. 과목 정의 (2주차 과목은 ready:false 슬롯으로 미리 잡아둠) ===== */
 const SUBJECTS = [
-  { id:'s1', name:'상호금융 리스크관리의 이해', short:'상호금융', tag:'8점', ready:true,
+  /* --- 2주차 (이번 주 출제 · 총 80점 / 우수사례는 출제 제외) --- */
+  { id:'s4', week:2, name:'신용평가모형의 이해', short:'신용평가', tag:'7점', ready:true,
+    note:'선다 3 + 진위 1 · 교재 p.189~205 (37문항 탑재)' },
+  { id:'s5', week:2, name:'유동성, 금리, 운영 리스크', short:'유동성·금리·운영', tag:'30점', ready:false,
+    note:'선다 15문항 · 교재 주시면 바로 탑재' },
+  { id:'s6', week:2, name:'시장리스크 및 신용리스크', short:'시장·신용', tag:'16점', ready:false,
+    note:'선다 8문항 · 교재 주시면 바로 탑재' },
+  { id:'s7', week:2, name:'종합수익관리', short:'종합수익', tag:'7점', ready:false,
+    note:'선다 3 + 진위 1 · 교재 주시면 바로 탑재' },
+  { id:'s8', week:2, name:'바젤과 리스크관리', short:'바젤', tag:'5점', ready:false,
+    note:'선다 2 + 진위 1 · 교재 주시면 바로 탑재' },
+  { id:'s9', week:2, name:'ALM의 이해', short:'ALM', tag:'5점', ready:false,
+    note:'선다 2 + 진위 1 · 교재 주시면 바로 탑재' },
+  { id:'s10', week:2, name:'농축협 외부운용의 이해', short:'외부운용', tag:'5점', ready:false,
+    note:'선다 2 + 진위 1 · 교재 주시면 바로 탑재' },
+  { id:'s11', week:2, name:'특별회계 리스크관리의 이해', short:'특별회계', tag:'5점', ready:false,
+    note:'선다 2 + 진위 1 · 교재 주시면 바로 탑재' },
+  /* --- 1주차 (자료 보존 · 기본 숨김, 설정에서 표시) --- */
+  { id:'s1', week:1, name:'상호금융 리스크관리의 이해', short:'상호금융', tag:'8점', ready:true,
     note:'Risk·Danger, 리스크 5유형, 대응 3전략, 자기자본 비교' },
-  { id:'s2', name:'리스크관리 동향', short:'동향', tag:'6점', ready:true,
+  { id:'s2', week:1, name:'리스크관리 동향', short:'동향', tag:'6점', ready:true,
     note:'조기경보, 4원가, 4 Pillars, 3선 방어, BIS·K-ICS' },
-  { id:'s3', name:'농축협 리스크관리 실무', short:'실무', tag:'3점', ready:true,
-    note:'가용자본 산식, 리스크량 산출, 보고서, VaR' },
-  { id:'s4', name:'신용평가모형의 이해', short:'신용평가', tag:'2주차', ready:false,
-    note:'2주차 교재 대기 중 — 자료 주시면 바로 탑재' },
-  { id:'s5', name:'2주차 추가 과목', short:'추가', tag:'2주차', ready:false,
-    note:'교재·녹음 추가 대기 중' }
+  { id:'s3', week:1, name:'농축협 리스크관리 실무', short:'실무', tag:'3점', ready:true,
+    note:'가용자본 산식, 리스크량 산출, 보고서, VaR' }
 ];
 
 /* ===== 2. 정적 문항 (s=과목, c=개념, t=유형, p=교재 페이지, q=문제, o=보기, a=정답번호(0~), e=해설, k=교재 포인트) ===== */
@@ -1283,7 +1385,323 @@ const QUESTIONS = [
     e:'가용자본 = 총자본 140억 − 일반사업소요자기자본 30억 = 110억 원입니다.',
     k:'p.62 · 가용자본 = 총자본 − 일반사업소요자기자본' },
 
+  /* ---------- s4 신용평가모형의 이해 (2주차 · 교재 사진 10장 + p.198 O/X 참고) ---------- */
+  { id:'s4-01', s:'s4', c:'credit-def', t:'mc', p:'p.189',
+    q:'신용(Credit)에 대한 설명으로 가장 옳은 것은?',
+    o:['적기에 채무를 상환할 수 있는 경제적인 능력과 채무에 대한 상환의지를 말한다.',
+       '담보 가치가 채무액을 넘으면 신용이 높다고 본다.',
+       '과거에 연체가 한 번도 없으면 신용이 완전하다고 본다.',
+       '소득이 일정 금액 이상이면 상환의지와 관계없이 신용이 확보된다.'],
+    a:0,
+    e:'신용은 적기에 채무를 상환할 수 있는 경제적인 능력과 채무에 대한 채무자의 상환의지를 함께 의미합니다. 담보나 소득 하나로 판단하지 않습니다.',
+    k:'p.189 · 신용 = 경제적 능력 + 상환의지'},
+
+  { id:'s4-02', s:'s4', c:'credit-def', t:'ox', p:'p.189',
+    q:'예금을 맡기거나 대출금을 제공하는 등 금융거래에서 가장 중요한 덕목은 신뢰이며, 신뢰를 바탕으로 하는 신용을 평가하는 것이다.',
+    o:['O','X'], a:0,
+    e:'맞습니다. 금융거래의 가장 중요한 덕목은 신뢰이고, 그 신뢰를 바탕으로 신용을 평가합니다.',
+    k:'p.189 · 금융거래의 핵심 덕목 = 신뢰'},
+
+  { id:'s4-03', s:'s4', c:'credit-def', t:'mc', p:'p.189',
+    q:'개인 신용평가의 목적과 대출 취급 원칙으로 옳은 것은?',
+    o:['상환능력과 무관하게 담보만 확보되면 대출한다.',
+       '대출은 고객의 상환능력에 맞게 적절히 제공되어야 하며, 상환기일에 정상적으로 회수가 가능한지 판단하고자 신용을 평가한다.',
+       '신용평가는 신규 고객에게만 적용하고 기존 고객에는 적용하지 않는다.',
+       '개인 신용평가는 채무상환능력이 아니라 재산 순위로 여신 여부를 정한다.'],
+    a:1,
+    e:'대출은 고객의 상환능력에 맞게 적절하게 제공되어야 하며, 상환기일에 정상 회수가 가능한지 판단하고자 신용을 평가합니다.',
+    k:'p.189 · 상환능력에 맞는 대출 + 정상 회수 판단'},
+
+  { id:'s4-04', s:'s4', c:'css-def', t:'mc', p:'p.190',
+    q:'신용평가시스템(CSS)의 정의에 포함되는 요소로 가장 거리가 먼 것은?',
+    o:['신용리스크에 대한 평가',
+       '신용등급의 부여와 리스크 측정요소의 계량화',
+       '제반 방법론·절차·통제, 데이터 수집 및 전산시스템',
+       '고객의 나이·결혼여부·학력 등 민감정보의 수집'],
+    a:3,
+    e:'CSS는 신용리스크 평가, 신용등급 부여, 리스크 측정요소의 계량화와 관련된 방법론·절차·통제·데이터 수집 및 전산시스템을 의미합니다. 민감정보는 평가요소로 활용하지 않습니다.',
+    k:'p.190 · CSS = 평가·등급부여·계량화 + 방법론·절차·통제·데이터·전산'},
+
+  { id:'s4-05', s:'s4', c:'css-def', t:'ox', p:'p.190',
+    q:'신용평가시스템은 신용리스크에 대한 평가, 신용등급의 부여 및 리스크 측정요소의 계량화와 관련된 제반 방법론, 절차, 통제, 데이터 수집 및 전산시스템을 의미한다.',
+    o:['O','X'], a:0,
+    e:'맞습니다. 교재에서 별표(★)로 강조된 CSS 정의 그대로입니다.',
+    k:'p.190 · CSS 정의 ★'},
+
+  { id:'s4-06', s:'s4', c:'ass-bss', t:'mc', p:'p.190',
+    q:'신청평점시스템(ASS)에 대한 설명으로 가장 옳은 것은?',
+    o:['기존 거래 고객의 잔액·연체정보를 반영해 기한연장·한도조정을 차별화하는 시스템이다.',
+       '대출·신용카드 신청 시 고객기본정보, 내부거래정보, 외부 CB신용정보 등을 종합적으로 반영한 신용등급에 따라 승인한도·금리 등을 차별화하는 시스템이다.',
+       '신용위험에 큰 변화가 생겼을 때만 등급을 다시 매기는 시스템이다.',
+       '부도율(PD)만으로 대손충당금을 산정하는 시스템이다.'],
+    a:1,
+    e:'ASS는 신규 신청 고객을 대상으로 승인한도·금리 등을 차별화합니다. ①은 BSS(행동평점) 설명입니다.',
+    k:'p.190 · ASS = 신규 신청 → 승인한도·금리'},
+
+  { id:'s4-07', s:'s4', c:'ass-bss', t:'ox', p:'p.190',
+    q:'행동평점시스템(BSS)은 기존 거래 고객의 잔액정보, 연체정보, 내부거래정보, 외부 CB신용정보 등을 반영한 신용등급에 따라 기한연장, 한도조정, 조건변경 등을 차별화하는 시스템이다.',
+    o:['O','X'], a:0,
+    e:'맞습니다. BSS는 기존 고객의 거래행태(행동)를 반영해 기한연장·한도조정·조건변경을 차별화합니다.',
+    k:'p.190 · BSS = 기존 고객 → 기한연장·한도조정·조건변경'},
+
+  { id:'s4-08', s:'s4', c:'info-source', t:'mc', p:'p.191',
+    q:'개인(소호)신용평가모형의 내부정보에 해당하는 것으로 가장 옳은 것은?',
+    o:['카드 이용정보',
+       '연체정보 및 채무불이행정보',
+       '신상정보와 수신정보',
+       '대출정보'],
+    a:2,
+    e:'내부정보는 신상정보(직장·사업자정보 등)와 수신정보(요구불·저축성 평잔 등)입니다. 대출·카드·연체·채무불이행은 외부정보입니다.',
+    k:'p.191 · 내부 = 신상 + 수신'},
+
+  { id:'s4-09', s:'s4', c:'info-source', t:'ox', p:'p.191',
+    q:'대출정보, 카드정보, 연체정보 및 채무불이행정보는 개인(소호)신용평가모형에서 외부정보로 활용된다.',
+    o:['O','X'], a:0,
+    e:'맞습니다. 외부정보는 대출정보, 카드정보, 연체정보 및 채무불이행정보입니다.',
+    k:'p.191 · 외부 = 대출·카드·연체·채무불이행'},
+
+  { id:'s4-10', s:'s4', c:'sensitive', t:'mc', p:'p.191',
+    q:'개인신용평가모형에서 평가요소로 활용하지 않는 정보로 가장 옳은 것은?',
+    o:['신용카드 이용정보',
+       '나이·결혼여부·학력·지역',
+       '요구불·저축성 평잔',
+       '대출 잔액과 연체 일수'],
+    a:1,
+    e:'나이·결혼여부·학력·지역 등은 민감정보로 평가요소에서 제외됩니다. (교재 빨간 필기 포인트)',
+    k:'p.191 필기 · 민감정보(나이·결혼여부·학력·지역)는 활용 X'},
+
+  { id:'s4-11', s:'s4', c:'sensitive', t:'ox', p:'p.191',
+    q:'개인신용평가모형은 나이, 결혼여부, 학력, 지역 등의 민감정보를 평가요소로 활용한다.',
+    o:['O','X'], a:1,
+    e:'틀렸습니다. 나이·결혼여부·학력·지역 등 민감정보는 평가에 활용하지 않습니다.',
+    k:'p.191 필기 · 민감정보는 활용 X'},
+
+  { id:'s4-12', s:'s4', c:'rights', t:'mc', p:'p.192',
+    q:'「신용정보법」 제36조의2에 따른 개인 신용평가 결과에 대한 대응권의 내용으로 가장 옳은 것은?',
+    o:['고객이 개인신용평가 결과와 주요 기준에 대한 설명을 요구하고, 해당 정보의 정정·삭제를 요구할 수 있다.',
+       '고객이 금융회사의 신용평가 알고리즘 전체 소스를 공개하도록 요구할 수 있다.',
+       '고객이 다른 회사 차주의 신용평가 결과에 대한 설명을 요구할 수 있다.',
+       '고객이 자신의 신용등급을 희망 등급으로 변경해 달라고 요구할 수 있다.'],
+    a:0,
+    e:'대응권은 평가 결과·주요 기준의 설명 요구, 이용된 기초정보 개요의 설명 요구, 정정·삭제 요구입니다. 알고리즘 소스 공개, 타회사 정보 설명 요구, 희망 등급 변경은 해당하지 않습니다.',
+    k:'p.192 · 제36조의2 대응권(설명·이의제기·정정삭제)'},
+
+  { id:'s4-13', s:'s4', c:'rights', t:'ox', p:'p.192',
+    q:'개인 신용평가 결과에 대한 대응권은 신용정보법 제36조의2와, 개인신용평가체계 종합 개선방안(2018. 1. 발표) 중 소비자보호 관련 내용에 따른 것이다.',
+    o:['O','X'], a:0,
+    e:'맞습니다. 신용정보법 제36조의2와 2018년 1월 개선방안(소비자보호)이 배경입니다.',
+    k:'p.192 · 제36조의2 + 2018.1. 개선방안'},
+
+  { id:'s4-14', s:'s4', c:'rights', t:'mc', p:'p.192',
+    q:'개인 고객이 금융회사에 요구할 수 있는 대응권의 범위에 해당하지 않는 것은?',
+    o:['개인신용평가의 결과 및 주요 기준에 대한 설명 요구',
+       '개인신용평가에 이용된 기초정보의 개요에 대한 설명 요구',
+       '개인신용평가 결과에 대한 이의제기 및 정정·삭제 요구',
+       '타회사의 신용평가 정보에 대한 설명 요구'],
+    a:3,
+    e:'타회사 정보에 대한 설명 요구는 대응권 범위가 아닙니다. 기업정보에 대한 설명 요구도 마찬가지로 해당하지 않습니다.',
+    k:'p.192 필기 · 타회사·기업정보 설명요구(X)'},
+
+  { id:'s4-15', s:'s4', c:'rights', t:'case', p:'p.192',
+    q:'[사례] 개인사업자 A씨가 조합에 "우리 회사(법인)의 신용평가 결과를 설명해 달라"고 요구하였다. 이 요구에 대한 판단으로 가장 옳은 것은?',
+    o:['개인신용평가 대응권으로 당연히 수용해야 한다.',
+       '개인신용평가 결과에 대한 대응권의 범위에 해당하지 않는다.',
+       '거래처라면 법인 정보도 모두 설명해야 한다.',
+       '설명 요구는 가능하지만 정정·삭제 요구만 불가능하다.'],
+    a:1,
+    e:'대응권은 개인신용평가 결과에 대한 권리입니다. 기업(법인)정보에 대한 설명 요구는 이 범위에 포함되지 않습니다.',
+    k:'p.192 필기 · 기업정보에 대한 설명요구(X)'},
+
+  { id:'s4-16', s:'s4', c:'grade-system', t:'mc', p:'p.196',
+    q:'신용등급 체계에 대한 설명으로 옳은 것은?',
+    o:['비부도 18등급과 부도 2등급, 합계 20등급으로 운영한다.',
+       '비부도 16등급과 부도 2등급, 합계 18등급으로 운영한다.',
+       '비부도 14등급과 부도 4등급, 합계 18등급으로 운영한다.',
+       '부도 등급을 제외하고 16등급으로만 운영한다.'],
+    a:1,
+    e:'신용등급은 18등급(비부도 16등급 + 부도 2등급)으로 구분해 운영합니다.',
+    k:'p.196 · 18등급 = 비부도 16 + 부도 2'},
+
+  { id:'s4-17', s:'s4', c:'grade-system', t:'ox', p:'p.196',
+    q:'신용등급은 비부도 16등급과 부도 2등급을 합한 18등급으로 구분하여 운영한다.',
+    o:['O','X'], a:0,
+    e:'맞습니다. 18등급 = 비부도 16등급 + 부도 2등급입니다.',
+    k:'p.196 · 18등급(16+2)'},
+
+  { id:'s4-18', s:'s4', c:'grade-system', t:'mc', p:'p.196',
+    q:'기업신용등급 2A등급의 정의로 가장 옳은 것은?',
+    o:['경쟁지위 및 채무상환능력이 최상위 수준인 초우량 업체',
+       '경영능력, 재무안정성 및 현금흐름 등 채무상환능력이 매우 우수하나 1등급에 미치지 못하는 우량업체',
+       '원리금 상환이 불가능해 부도로 분류되는 업체',
+       '최근 결산 재무제표가 없어 등급을 부여하지 못한 업체'],
+    a:1,
+    e:'1등급은 초우량 업체, 2A등급은 채무상환능력이 매우 우수하나 1등급에는 미치지 못하는 우량업체입니다.',
+    k:'p.196 · 1등급 초우량 / 2A 우량(1등급 미만)'},
+
+  { id:'s4-19', s:'s4', c:'corp-eval', t:'mc', p:'p.202',
+    q:'기업신용평가에 대한 설명으로 가장 옳은 것은?',
+    o:['재무제표만으로 신용등급을 부여하는 것이다.',
+       '대출거래처에 대해 신용조사를 통하여 신용리스크 수준을 평가하고 그에 맞는 적정한 신용등급을 부여하는 것이다.',
+       '개인의 채무상환능력만을 평가하는 것이다.',
+       '대출 실행 후 사후관리만을 위한 제도이다.'],
+    a:1,
+    e:'기업신용평가는 신용조사를 통하여 신용리스크 수준을 평가하고 적정한 신용등급을 부여하는 것입니다. 신용조사가 핵심 키워드입니다.',
+    k:'p.202 · 기업신용평가 = 신용조사 → 등급부여'},
+
+  { id:'s4-20', s:'s4', c:'corp-eval', t:'ox', p:'p.202',
+    q:'기업신용평가는 신용조사 없이 최근 결산재무제표만으로 신용등급을 부여하는 제도이다.',
+    o:['O','X'], a:1,
+    e:'틀렸습니다. 신용조사를 통하여 신용리스크 수준을 평가하고 그에 맞는 적정한 신용등급을 부여합니다.',
+    k:'p.202 · 신용조사 필수'},
+
+  { id:'s4-21', s:'s4', c:'corp-eval', t:'mc', p:'p.202',
+    q:'기업신용평가의 평가대상으로 가장 옳은 것은?',
+    o:['모든 개인 신용대출 차주',
+       '법인, 권리능력 없는 단체, 기업신용평가 대상 개인사업자',
+       '조합의 임직원',
+       '예금·적금 거래 고객'],
+    a:1,
+    e:'평가대상은 법인, 권리능력 없는 단체, 기업신용평가 대상 개인사업자입니다.',
+    k:'p.202 · 법인·권리능력 없는 단체·대상 개인사업자'},
+
+  { id:'s4-22', s:'s4', c:'corp-base10', t:'mc', p:'p.205',
+    q:'동일인당 사업자금 총여신액이 10억원 초과인 개인사업자를 기업신용평가 취급대상에서 제외하는 여신으로 옳은 것은?',
+    o:['주거용부동산 담보여신, 영농자금, 신용대출',
+       '운전자금대출, 시설자금대출, 보증서대출',
+       '주거용부동산 담보여신, 운전자금, 무역금융',
+       '영농자금, 시설자금, 어음할인'],
+    a:0,
+    e:'주거용부동산 담보여신, 영농자금, 신용대출을 제외한 동일인당 사업자금 총여신액이 10억원을 초과하는 개인사업자가 대상입니다.',
+    k:'p.205 · 10억 초과 / 제외 3종(주거용부동산·영농자금·신용대출)'},
+
+  { id:'s4-23', s:'s4', c:'corp-base10', t:'ox', p:'p.205',
+    q:'동일인당 사업자금 총여신액이 10억원을 초과하는 개인사업자는 기업신용평가 대상이지만, 주거용부동산 담보여신·영농자금·신용대출은 이 기준에서 제외한다.',
+    o:['O','X'], a:0,
+    e:'맞습니다. 세 가지 여신을 제외한 사업자금 총여신액이 10억원을 초과하는지로 판단합니다.',
+    k:'p.205 · 제외 3종 먼저 빼고 10억 판단'},
+
+  { id:'s4-24', s:'s4', c:'corp-kind', t:'mc', p:'p.203',
+    q:'일반 신용평가를 실시하는 거래처로 가장 옳은 것은?',
+    o:['신규(재약정 포함), 기한연기, 채무인수 거래처',
+       '매년 정기적으로 돌아오는 기존 거래처',
+       '신용위험에 큰 변화가 생긴 거래처',
+       '무등급으로 남아 있는 거래처'],
+    a:0,
+    e:'일반 신용평가는 신규(재약정 포함)·기한연기·채무인수 거래처에 실시합니다.',
+    k:'p.203 · 일반 = 신규(재약정 포함)·기한연기·채무인수'},
+
+  { id:'s4-25', s:'s4', c:'corp-kind', t:'mc', p:'p.203',
+    q:'정기 신용평가에 대한 설명으로 옳은 것은?',
+    o:['기존 거래처에 대하여 매년 정기적으로 1회 이상 실시하며, 신용등급 유효기간 이내에서 최근 결산재무제표로 실시한다.',
+       '신용등급 유효기간이 지난 뒤에만 실시한다.',
+       '신규 거래처에 대해서만 실시한다.',
+       '신용위험의 큰 변화가 있을 때만 실시한다.'],
+    a:0,
+    e:'정기신용평가는 기존 거래처에 매년 1회 이상, 신용등급 유효기간 이내에서 최근 결산재무제표로 실시합니다.',
+    k:'p.203 · 정기 = 매년 1회 이상, 유효기간 이내'},
+
+  { id:'s4-26', s:'s4', c:'corp-kind', t:'ox', p:'p.203',
+    q:'정기 신용평가는 신용등급 유효기간이 지난 후에 실시하는 것이 원칙이다.',
+    o:['O','X'], a:1,
+    e:'틀렸습니다. 신용등급 유효기간 이내에서 최근 결산재무제표로 실시합니다. 교재에서 빨간 밑줄로 강조된 부분입니다.',
+    k:'p.203 · 유효기간 이내(O) / 이후(X)'},
+
+  { id:'s4-27', s:'s4', c:'corp-kind', t:'mc', p:'p.203',
+    q:'수시 신용평가를 실시하는 경우로 가장 옳은 것은?',
+    o:['신규 거래가 발생한 경우',
+       '신용위험에 커다란 변화가 발생하였다고 평가자가 판단한 경우',
+       '매년 결산이 끝난 경우',
+       '기한연기가 발생한 경우'],
+    a:1,
+    e:'수시신용평가는 신용위험에 커다란 변화가 발생했다고 평가자가 판단할 때 실시합니다. ①④는 일반신용평가입니다.',
+    k:'p.203 · 수시 = 신용위험에 큰 변화'},
+
+  { id:'s4-28', s:'s4', c:'corp-kind', t:'case', p:'p.203',
+    q:'[사례] 거래처 B사가 기업경과로 3년째 무등급 상태로 남아 있다. 교재 기준으로 가장 적절한 조치는?',
+    o:['무등급은 정상이므로 그대로 둔다.',
+       '기업경과로 인한 무등급 차주가 발생하지 않도록 적기에 신용평가를 실시한다.',
+       '부도 등급으로 임의 분류한다.',
+       '신용등급 유효기간이 끝날 때까지 기다린다.'],
+    a:1,
+    e:'기업경과로 인한 무등급 차주가 발생하지 않도록 적기에 신용평가를 실시해야 합니다.',
+    k:'p.203 · 무등급 차주 방지 = 적기 평가'},
+
+  { id:'s4-29', s:'s4', c:'followup', t:'mc', p:'p.203',
+    q:'기업신용등급이 여신취급 시점 대비 현저히 하락한 경우의 사후관리로 가장 옳은 것은?',
+    o:['여신한도를 증액한다.',
+       '여신한도의 감액, 정지 등 조치를 한다.',
+       '아무 조치 없이 만기까지 유지한다.',
+       '신용등급을 임의로 상향 조정한다.'],
+    a:1,
+    e:'채무자의 기업신용등급이 현저히 하락한 경우 여신한도의 감액·정지 등 사후관리를 합니다.',
+    k:'p.203 · 현저 하락 → 여신한도 감액·정지'},
+
+  { id:'s4-30', s:'s4', c:'followup', t:'ox', p:'p.203',
+    q:'기업신용등급은 조기경보 대상 선정 시에도 활용된다.',
+    o:['O','X'], a:0,
+    e:'맞습니다. 사후관리 항목에서 조기경보 대상 선정 시 기업신용등급을 활용합니다.',
+    k:'p.203 · 조기경보 대상 선정에 활용'},
+
+  { id:'s4-31', s:'s4', c:'pd-measure', t:'mc', p:'p.203',
+    q:'신용리스크 측정과 관련한 설명으로 옳은 것은?',
+    o:['신용리스크 산출 시 부도율(PD)을 사용하며, 시중은행은 대손충당금 요적립액 산정·BIS비율 산출 기준 등에 추가로 활용하지만 농축협은 이용하지 않는다.',
+       '신용리스크 산출 시 부도율(PD)을 사용하지 않는다.',
+       '농축협도 BIS비율 산출에 부도율을 그대로 활용한다.',
+       '시중은행은 신용리스크 측정에 부도율을 전혀 쓰지 않는다.'],
+    a:0,
+    e:'신용리스크 산출에는 부도율(PD)을 사용합니다. 시중은행은 대손충당금 요적립액·BIS비율 산출 등에 추가 활용하지만, 농축협은 이용하지 않습니다.',
+    k:'p.203 필기 · PD 사용 / 농축협은 BIS·충당금 추가활용 X'},
+
+  { id:'s4-32', s:'s4', c:'qna-inquiry', t:'ox', p:'p.198',
+    q:'신용정보를 조회하기만 해도 신용등급이 하락한다.',
+    o:['O','X'], a:1,
+    e:'틀렸습니다. 2011년 10월부터 신용조회사실이 신용평가에 불이익을 주지 않습니다. 조회정보를 부정적으로 사용하지 않으며 반복 조회에 대한 불이익도 없습니다.',
+    k:'p.198 Q1 · 조회만으로 등급 하락 X(2011.10~)'},
+
+  { id:'s4-33', s:'s4', c:'qna-inquiry', t:'mc', p:'p.198',
+    q:'신용조회기록의 활용에 대한 설명으로 옳은 것은?',
+    o:['조회할 때마다 신용점수가 일정 폭씩 깎인다.',
+       'CB평점에서는 신용평점이 없는 자의 신용점수를 최초로 산정하거나 사기거래 방지 목적으로 활용하며, 부정적으로 사용하지 않는다.',
+       '조회를 반복하면 등급이 단계적으로 하락한다.',
+       '2011년 10월 이전과 동일하게 조회기록이 불이익을 준다.'],
+    a:1,
+    e:'조회기록은 최초 점수 산정이나 사기거래 방지 목적으로만 활용되고, 부정적 사용이나 반복 조회 불이익은 없습니다.',
+    k:'p.198 Q1 · 조회기록 = 최초 산정·사기방지 목적'},
+
+  { id:'s4-34', s:'s4', c:'qna-interest', t:'ox', p:'p.198',
+    q:'이자납입 지연은 「신용정보관리규약」상 연체에 해당하므로 신용평가에 부정적으로 반영된다.',
+    o:['O','X'], a:0,
+    e:'맞습니다. 이자납입 지연은 연체로 보아 신용평가에 부정적으로 반영되므로, 기일 내 입금과 지연 시 조기 입금 안내가 중요합니다.',
+    k:'p.198 Q2 · 이자 지연 = 연체 → 부정 반영'},
+
+  { id:'s4-35', s:'s4', c:'qna-overdue', t:'mc', p:'p.198',
+    q:'신용평가 시 연체정보 활용기준으로 옳은 것은?',
+    o:['단기연체(5영업일 이상·10만원 이상)는 신용평가회사가 수집해 해제일로부터 1년간 활용한다.',
+       '단기연체는 한국신용정보원이 수집해 3년간 활용한다.',
+       '장기연체(90일 이상·100만원 이상)는 해제일로부터 1년간 활용한다.',
+       '연체정보는 활용기준이 없어 등급에 반영되지 않는다.'],
+    a:0,
+    e:'단기연체(5영업일 이상·10만원 이상, 신용평가회사 수집)는 해제일로부터 1년, 장기연체(90일 이상·100만원 이상, 한국신용정보원 수집)는 3년간 활용합니다.',
+    k:'p.198 표 · 단기 1년(신용평가회사) / 장기 3년(신용정보원)'},
+
+  { id:'s4-36', s:'s4', c:'qna-overdue', t:'ox', p:'p.198',
+    q:'장기연체(90일 이상이면서 100만원 이상 연체) 정보는 한국신용정보원이 수집하여 해제일로부터 3년간 활용한다.',
+    o:['O','X'], a:0,
+    e:'맞습니다. 장기연체는 한국신용정보원 수집, 해제일로부터 3년 활용입니다.',
+    k:'p.198 표 · 장기연체 3년'},
+
+  { id:'s4-37', s:'s4', c:'qna-factor', t:'mc', p:'p.198',
+    q:'신용등급이 크게 하락하는 주요 요인으로 가장 옳은 것은?',
+    o:['신용조회 횟수 증가',
+       '예금 잔액의 일시적 감소',
+       '연체, 채무불이행 정보',
+       '주소지 변경'],
+    a:2,
+    e:'연체·채무불이행 정보의 영향이 가장 큽니다. 보유여부·보유기간·보유횟수·보유금액·발생시기에 따라 변동폭이 큽니다.',
+    k:'p.198 Q3 · 연체·채무불이행 영향 최대'},
+
 ];
+
 
 /* ===== 3. 동적 계산 문제 템플릿 (호출할 때마다 숫자가 새로 생성됨) ===== */
 const rnd = arr => arr[Math.floor(Math.random() * arr.length)];
@@ -1395,12 +1813,216 @@ const TEMPLATES = [
     } }
 ];
 
+/* ===== 2-B. 핵심 요약 (요약 탭) =====
+   - 2주차 신용평가모형의 이해: 교재 사진 10장(191·196·198·202~205p) + 빨간 필기 전수 반영
+   - 1주차 3과목: 기존 요약 PDF(01~03) 핵심만 압축
+   - 구조: SUMMARIES[과목id] = [ {t:장 제목, s:[ {t:절 제목, h:HTML} ]} ]
+   ===================================================================== */
+const SUMMARIES = {
+  s4: [
+    { t:'1. 신용평가 개요 (p.189)', s:[
+      { t:'신용(Credit)의 정의', h:`
+        <p>신용이란 <b>적기에 채무를 상환할 수 있는 경제적인 능력</b>과 <b>채무에 대한 채무자의 상환의지</b>를 말합니다.</p>
+        <div class="box info"><b>한 줄 정의</b> · 신용 = <b>경제적 능력 + 상환의지</b> (담보·소득 하나로 판단하지 않음)</div>
+        <p>금융기관에 예금을 맡기거나 대출금을 제공하는 등 금융거래에서 <b>가장 중요한 덕목은 신뢰</b>이며, 이 신뢰를 바탕으로 신용을 평가합니다.</p>` },
+      { t:'개인 신용평가의 목적', h:`
+        <p>대출은 <b>고객의 상환능력에 맞게 적절하게</b> 제공되어야 하며, 금융회사는 <b>상환기일에 정상적으로 회수가 가능한지</b> 판단하고자 신용을 평가합니다.</p>
+        <p>개인에 대한 신용평가는 금융회사가 개인의 <b>채무상환능력</b>을 평가해 <b>여신거래 여부를 결정</b>하기 위해 시작되었습니다.</p>` }
+    ]},
+
+    { t:'2. 신용평가시스템(CSS) (p.190)', s:[
+      { t:'CSS의 정의 ★', h:`
+        <p>신용평가시스템은 <b>신용리스크에 대한 평가</b>, <b>신용등급의 부여</b> 및 <b>리스크 측정요소의 계량화</b>와 관련된 제반 <b>방법론, 절차, 통제, 데이터 수집 및 전산시스템</b>을 의미합니다.</p>
+        <div class="box tip"><b>암기 5요소</b> · 방법론 · 절차 · 통제 · 데이터 수집 · 전산시스템</div>` },
+      { t:'ASS / BSS 구분', h:`
+        <table><tr><th>구분</th><th>ASS (신청평점)</th><th>BSS (행동평점)</th></tr>
+        <tr><td><b>대상</b></td><td>대출·신용카드 <b>신청</b> 고객</td><td><b>기존 거래</b> 고객</td></tr>
+        <tr><td><b>활용정보</b></td><td>고객기본정보, 내부거래정보, 외부 CB신용정보</td><td>잔액정보, 연체정보, 내부거래정보, 외부 CB신용정보</td></tr>
+        <tr><td><b>차별화 항목</b></td><td><b>승인한도, 금리</b> 등</td><td><b>기한연장, 한도조정, 조건변경</b> 등</td></tr></table>
+        <div class="box tip"><b>함정</b> · 신청(Application)=ASS / 행동(Behavior)=BSS. 차별화 항목을 서로 바꿔 내는 문제가 많습니다.</div>` }
+    ]},
+
+    { t:'3. 개인(소호)신용평가모형 활용정보 (p.191)', s:[
+      { t:'내부정보 · 외부정보', h:`
+        <table><tr><th>구분</th><th>평가요소</th><th>세부 내용</th></tr>
+        <tr><td rowspan="2"><b>내부정보</b></td><td>신상정보</td><td>직장(직업, 근무기간 등)정보, 사업자정보 등</td></tr>
+        <tr><td>수신정보</td><td>요구불·저축성 평잔, 수신실적 파악(증가·감소 추이) 등</td></tr>
+        <tr><td rowspan="3"><b>외부정보</b></td><td>대출정보</td><td>미상환 개인대출(총 잔수·기간·금액·신규발생), 고금리대출·카드론·대부업권 대출 보유형태, 사업자금대출정보 등</td></tr>
+        <tr><td>카드정보</td><td>신용카드 이용금액·이용기회수, 리볼빙, 현금서비스 등 이용정보</td></tr>
+        <tr><td>연체·채무불이행정보</td><td>개인/소호/기업 연체정보(건수·금액·일수·발생시점), 채무불이행 여부, 경매·특수채권 보유여부 등</td></tr></table>
+        <div class="box ok"><b>구분 기준</b> · <b>내부 = 신상 + 수신</b> / <b>외부 = 대출 + 카드 + 연체·채무불이행</b></div>` },
+      { t:'민감정보는 활용하지 않음', h:`
+        <div class="box warn"><b>필기 포인트</b> · <b>민감정보(X)</b> — 나이, 결혼여부, 학력, 지역 등은 평가요소로 활용하지 않습니다.</div>
+        <p>교재의 신상정보 예시(직장·사업자정보)와 달리, 나이·결혼여부·학력·지역은 차별 소지가 있어 모형에서 제외됩니다.</p>` }
+    ]},
+
+    { t:'4. 개인 신용평가 결과에 대한 대응권 (p.192)', s:[
+      { t:'실시 배경', h:`
+        <p><b>「신용정보법」 제36조의2</b>에 의해 신용정보 보유 주체의 <b>대응권이 강화</b>되었습니다.</p>
+        <p>고객이 금융기관 등에 <b>개인신용평가 결과 및 주요 기준에 대한 설명을 요구</b>하고, 해당 정보의 <b>정정·삭제를 요구</b>할 수 있습니다.</p>
+        <div class="box info">근거 · 「개인신용평가체계 종합 개선방안(2018. 1. 발표)」 중 <b>소비자보호</b> 관련</div>` },
+      { t:'요구할 수 있는 것 / 없는 것', h:`
+        <table data-cols="2"><tr><th>요구 가능</th><th>요구 불가(함정)</th></tr>
+        <tr><td>① 개인신용평가 <b>결과 및 주요 기준</b> 설명<br>② 평가에 이용된 <b>기초정보의 개요</b> 설명<br>③ 결과에 대한 <b>이의제기·정정·삭제</b> 요구</td>
+        <td>· <b>기업정보</b>에 대한 설명 요구 <b>(X)</b><br>· <b>타회사</b>에 대한 정보 설명 요구 <b>(X)</b><br>· 알고리즘 전체 소스 공개, 희망 등급 변경 <b>(X)</b></td></tr></table>
+        <div class="box warn"><b>빨간 필기</b> · "요구권리로 맞지 않는 것" → 기업정보 설명요구(X), 타회사 정보설명요구(X)</div>` }
+    ]},
+
+    { t:'5. 신용등급 체계 및 정의 (p.196)', s:[
+      { t:'18등급 체계', h:`
+        <div class="box info"><b>신용등급 = 18등급</b> · <b>비부도 16등급 + 부도 2등급</b></div>
+        <table data-cols="2"><tr><th>등급</th><th>등급 정의(예시)</th></tr>
+        <tr><td align="center"><b>1</b></td><td>경쟁지위 및 채무상환능력이 <b>최상위 수준인 초우량 업체</b></td></tr>
+        <tr><td align="center"><b>2A</b></td><td>경영능력, 재무안정성 및 현금흐름 등 채무상환능력이 <b>매우 우수</b>하나 1등급에 미치지 못하는 <b>우량업체</b></td></tr></table>
+        <p class="small">※ 등급 숫자가 낮을수록 우량. 2A는 "1등급 바로 아래의 우량"으로 기억하면 쉽습니다.</p>` }
+    ]},
+
+    { t:'6. 기업신용평가 (p.202~205)', s:[
+      { t:'정의와 평가대상', h:`
+        <p>기업신용평가는 본 조합이 <b>대출거래처에 대해 신용조사를 통하여</b> 신용리스크 수준을 평가하고 그에 맞는 <b>적정한 신용등급을 부여</b>하는 것을 말합니다.</p>
+        <div class="box tip"><b>핵심 키워드 = 신용조사</b> · 재무제표만으로 등급을 주는 제도가 아닙니다.</div>
+        <p><b>평가대상</b> · 법인, 권리능력 없는 단체, 기업신용평가 대상 개인사업자</p>` },
+      { t:'취급기준 — 10억원 초과 개인사업자 (p.205)', h:`
+        <table data-cols="2"><tr><th>구분</th><th>자금용도 → 조사 → 평가 → 심사</th></tr>
+        <tr><td>사업자등록증이 있는 <b>개인사업자</b><br><span class="small">(주거용부동산 담보여신·영농자금·신용대출 제외, 동일인당 사업자금 총여신액 <b>10억원 초과</b>)</span></td><td>기업자금(운전·시설)<br>→ <b>기업신용조사 → 기업신용평가 → 기업여신심사</b></td></tr>
+        <tr><td><b>법인</b>(권리능력 없는 단체 포함)</td><td>기업자금<br>→ <b>기업신용조사 → 기업신용평가 → 기업여신심사</b></td></tr>
+        <tr><td><b>농업법인</b></td><td>기업자금<br>→ <b>기업신용조사 → 기업신용평가 → 기업여신심사</b></td></tr></table>
+        <div class="box warn"><b>제외 3종</b> · <b>주거용부동산 담보여신 / 영농자금 / 신용대출</b> — 이 셋을 뺀 사업자금 총여신액으로 10억원 초과 여부를 판단합니다.</div>` },
+      { t:'평가 구분 — 일반 / 정기 / 수시 (p.203)', h:`
+        <table data-cols="2"><tr><th>구분</th><th>실시 대상·요건</th></tr>
+        <tr><td><b>일반 신용평가</b></td><td><b>신규(재약정 포함), 기한연기, 채무인수</b> 거래처</td></tr>
+        <tr><td><b>정기 신용평가</b></td><td>기존 거래처에 <b>매년 정기적으로 1회 이상</b>, <b>신용등급 유효기간 이내</b>에서 <b>최근 결산재무제표</b>로 실시</td></tr>
+        <tr><td><b>수시 신용평가</b></td><td>신용위험에 <b>커다란 변화가 발생</b>하였다고 평가자가 판단한 경우</td></tr></table>
+        <div class="box warn"><b>함정</b> · 정기평가는 "유효기간 <b>이내</b>"가 맞고 "이후"는 틀립니다(교재 빨간 밑줄). 기업경과로 <b>무등급 차주</b>가 생기지 않도록 <b>적기</b>에 실시합니다.</div>` },
+      { t:'사후관리 · 신용리스크 측정', h:`
+        <p>· 여신취급 시점 대비 기업신용등급이 <b>현저히 하락</b>한 경우 → <b>여신한도의 감액, 정지</b></p>
+        <p>· <b>조기경보 대상 선정</b> 시 기업신용등급을 활용</p>
+        <p>· 신용리스크 산출 시 <b>부도율(PD)</b> 사용</p>
+        <div class="box warn"><b>필기</b> · 시중은행은 <b>대손충당금 요적립액 산정, BIS비율 산출 기준 등</b>에 추가 활용하지만 <b>농축협은 이용 X</b></div>` }
+    ]},
+
+    { t:'7. 질의응답 O/X 주요 사례 (p.198)', s:[
+      { t:'Q1 · 조회만으로 등급이 하락하나요?', h:`
+        <p><b>아니요(X)</b> — 신용정보 조회를 사유로 신용등급은 하락하지 않습니다. 과거에는 영향이 있었으나 <b>2011년 10월부터</b> 신용조회사실이 신용평가에 <b>불이익을 주지 않습니다</b>.</p>
+        <p>CB평점에서는 조회기록을 <b>신용평점이 없는 자의 최초 점수 산정</b>이나 <b>사기거래 방지</b> 목적으로만 활용하며, 부정적으로 사용하지 않고 <b>반복 조회 불이익도 없습니다</b>.</p>` },
+      { t:'Q2 · 이자납입 지연은 부정적 영향?', h:`
+        <p><b>네(O)</b> — 이자납입 지연은 「신용정보관리규약」상 <b>연체</b>에 해당하므로 신용평가에 <b>부정적으로 반영</b>됩니다.</p>
+        <table><tr><th>세부평가정보</th><th>수집처</th><th>활용기준</th></tr>
+        <tr><td><b>단기연체</b>(5영업일 이상이면서 10만원 이상 연체)</td><td>신용평가회사</td><td>해제일로부터 <b>1년</b></td></tr>
+        <tr><td><b>장기연체</b>(90일 이상이면서 100만원 이상 연체)</td><td>한국신용정보원</td><td>해제일로부터 <b>3년</b></td></tr></table>
+        <p class="small">숫자 함정 주의 · 단기 = 5영업일 / 10만원 / 1년 · 장기 = 90일 / 100만원 / 3년</p>` },
+      { t:'Q3 · 등급을 크게 떨어뜨리는 요인', h:`
+        <p><b>연체, 채무불이행 정보</b>의 영향이 가장 큽니다. 보유여부, 보유기간, 보유횟수, 보유금액, 발생시기에 따라 신용평점 변동폭이 커 등급에 상당한 영향을 미칩니다.</p>
+        <div class="box ok">결론 · 연체·채무불이행 정보를 <b>발생시키지 않는 것</b>이 가장 중요합니다.</div>` }
+    ]}
+  ],
+
+  s1: [
+    { t:'1. Risk vs Danger (p.14)', s:[
+      { t:'개념 구분', h:`
+        <table><tr><th>구분</th><th>Risk (리스크)</th><th>Danger (위험/위해)</th></tr>
+        <tr><td>가능성 범위</td><td>좋아질 가능성 + 나빠질 가능성 <b>모두</b></td><td>더 나빠질 가능성<b>만</b>(하방)</td></tr>
+        <tr><td>보상(대가)</td><td>부담 대가로 <b>기대수익</b>을 받음</td><td>부담 대가(보상)가 <b>거의 없음</b></td></tr>
+        <tr><td>관리 태도</td><td><b>관리의 대상</b></td><td><b>회피의 대상</b></td></tr></table>` }
+    ]},
+    { t:'2. 발생원천별 리스크 5유형 (p.19)', s:[
+      { t:'유형과 원천', h:`
+        <table><tr><th>유형</th><th>발생 원천</th><th>키워드</th></tr>
+        <tr><td>신용·신용편중</td><td>대출금·유가증권</td><td>채무불이행 / 동일차주·특정업종 편중(부동산업)</td></tr>
+        <tr><td>금리</td><td>이자수입 ↔ 이자지급</td><td>금리변경 주기 불일치</td></tr>
+        <tr><td>유동성</td><td>만기 시 원금상환 ↔ 원금지급</td><td>만기 불일치</td></tr>
+        <tr><td>시장</td><td>외부운용 시</td><td>금리·주가·환율 변화</td></tr>
+        <tr><td><b>운영 ★</b></td><td>부적절·잘못된 내부절차 등</td><td>내부통제·시스템·절차 오류</td></tr></table>` }
+    ]},
+    { t:'3. 리스크 대응 3전략 (p.22)', s:[
+      { t:'회피 · 전가 · 보유', h:`
+        <table data-cols="2"><tr><th>전략</th><th>내용·사례</th></tr>
+        <tr><td><b>회피</b></td><td>위험이 있는 일을 아예 하지 않음</td></tr>
+        <tr><td><b>전가 ★</b></td><td>일정 비용을 부담하고 타인에게 넘김 — 보험(자동차보험), 분산(주식투자), 중립(레버리지 vs 인버스)</td></tr>
+        <tr><td><b>보유</b></td><td>위험을 받아들이고 <b>리스크 종류별 한도</b>를 정해 그 범위 내에서 관리</td></tr></table>` }
+    ]},
+    { t:'4. 리스크관리 절차·의결권', s:[
+      { t:'4단계와 의결기구', h:`
+        <p>전략수립·가용자본/통합한도 설정 → 위험자본 한도배분 → 리스크 한도관리·모니터링 → 사후관리(경영 활용)</p>
+        <p>· 통합위험자본·부문별 허용한도 설정·조정 → <b>리스크관리위원회</b><br>· 부문별 보조지표 한도 설정 → <b>리스크관리협의회</b><br>· 단, 통합리스크한도 <b>이내</b>의 부문별 허용한도 조정은 협의회에 <b>위임 가능</b></p>
+        <div class="box tip">위험자본 한도배분 대상 = <b>신용·시장·금리·운영</b> 4개 (유동성·신용편중은 허용한도로 관리)</div>` }
+    ]},
+    { t:'5. SVB 파산 시사점 (p.29)', s:[
+      { t:'교훈', h:`
+        <p>· 소수·거액 <b>도매예금</b> 위기 시 유출 가속 → <b>다양한 고객층의 안정적 소매예금</b> 위주 조달 중요 ★<br>· 국채 등 안전자산도 <b>장기금리 변동성·포트폴리오</b>를 무시한 투자는 위험<br>· 단기 조달·장기 운용 구조에서는 <b>금리·유동성 관리</b>가 핵심</p>` }
+    ]}
+  ],
+
+  s2: [
+    { t:'1. 강사 녹음 6대 포인트', s:[
+      { t:'출제 직결 키워드', h:`
+        <table data-cols="2"><tr><th>포인트</th><th>핵심</th></tr>
+        <tr><td>조기경보 강화</td><td>Contingent Approach로 부실징후 조기경보·상시감시 강화</td></tr>
+        <tr><td>조합 시장리스크</td><td>상호금융 특별회계 예치금 활용 → 시장리스크를 신용리스크로 전환(대손충당금 부담 없음)</td></tr>
+        <tr><td>여신금리 경쟁력</td><td>심사(우·불량 구분) + 조기경보로 <b>4원가</b> 전방위 절감</td></tr>
+        <tr><td>사후관리</td><td>실행 후 거래상대방 신용상태 변화 사후관리 필수</td></tr>
+        <tr><td>리스크관리 목표</td><td><b>생존 + 번영</b> — 목표는 0이 아님(완전 제거가 목표면 오답)</td></tr>
+        <tr><td>계량화·자산배분</td><td>손실 VaR·ES·EL·UL / 확률 PD·Shortfall, 한도는 <b>사전적</b> 관리</td></tr></table>` }
+    ]},
+    { t:'2. 4원가 & 관리의 4 Pillars', s:[
+      { t:'4원가', h:`
+        <p><b>조달원가 + 업무원가 + 위험원가 + 자본원가</b></p>
+        <p>· 위험원가 = 보상가능 리스크 대비 손실충당금<br>· 자본원가 = 보상불가 리스크 대비 자기자본 기회비용</p>
+        <p>· Counterparty Risk(보상 가능) — 사전 신용평가·여신심사 / 사후 조기경보·상시감시<br>· Portfolio Risk(보상 불가) — 사전 자산배분·한도설정 / 사후 한도소진율 모니터링·RAPM</p>` }
+    ]},
+    { t:'3. 조직·규제·운용 비교', s:[
+      { t:'3선 방어 · 비율 비교', h:`
+        <p>· 1선 실무 담당자 / 2선 리스크관리 조직 / 3선 내부감사</p>
+        <p>· 소매(조합)는 <b>Pool별 부도율·Pool 크기·비중 유지</b>가 핵심, 비소매는 <b>개별 등급 전이</b>가 핵심</p>
+        <p>· 조합 순자본비율은 대손충당금 증가에 거의 영향 없음(은행 BIS비율은 급락)</p>
+        <p>· BIS 8%(1/1,000 확률 연간 최대손실) vs K-ICS(200년에 1회 충격, 99.5% 신뢰수준)</p>` }
+    ]},
+    { t:'4. 위탁운용 부작용 · CB/IB', s:[
+      { t:'Horse Racing · Herding', h:`
+        <p>· <b>Horse Racing</b> — 수익률 경쟁으로 소수 우량자산에 편중<br>· <b>Herding</b> — 탈락 방지를 위해 타 운용사를 모방한 유사 투자</p>
+        <p>· CB 시장리스크: 역경매시장, Building Block/Bottom-Up, <b>자산규모 통제</b><br>· IB 시장리스크: 경쟁시장, Top-Down, <b>리스크한도 통제</b></p>` }
+    ]}
+  ],
+
+  s3: [
+    { t:'1. 가용자본 · 총자본 (p.62)', s:[
+      { t:'산식과 구성', h:`
+        <p><b>가용자본 = 총자본 − 일반사업소요자기자본</b><br><b>총자본 = 기본자본 + 보완자본 − 공제항목</b></p>
+        <table data-cols="2"><tr><th>구분</th><th>세부 항목</th></tr>
+        <tr><td>기본자본</td><td>출자금 + 자본잉여금 ± 이익잉여금</td></tr>
+        <tr><td>보완자본</td><td>대손충당금(정상·요주의) + 매도가능 유가증권 평가이익 <b>45%</b> + 재평가잉여금 <b>70%</b></td></tr>
+        <tr><td>공제항목</td><td>합병차손 + 매도가능증권 평가손실</td></tr></table>` }
+    ]},
+    { t:'2. 부문별 리스크량 산출 (p.64)', s:[
+      { t:'방법 매칭', h:`
+        <table><tr><th>리스크</th><th>산출 방법</th><th>통합위험자본</th></tr>
+        <tr><td>신용</td><td>바젤2 내부등급법 99.9% / UL + Max[EL − 대손충당금, 0]</td><td>포함</td></tr>
+        <tr><td>시장</td><td>모수적 VaR 99.9%</td><td>포함</td></tr>
+        <tr><td>금리</td><td>금리 EaR</td><td>포함</td></tr>
+        <tr><td>운영</td><td>운영표준방법 소요자기자본</td><td>포함</td></tr>
+        <tr><td>유동성</td><td>잔존만기 3개월 이내 유동자산 / 유동부채</td><td><b>제외</b></td></tr>
+        <tr><td>신용편중</td><td>허핀달 지수</td><td><b>제외</b></td></tr></table>` }
+    ]},
+    { t:'3. 리스크관리 보고서', s:[
+      { t:'작성·승인', h:`
+        <p>· <b>매월</b> 작성 — 기준월의 <b>익익월 15일까지</b> 승인 완료 (1월분 → 3월 15일)<br>· 보고: 리스크관리협의회 / 등록: 통합리스크관리시스템<br>· 승인권자: 협의회 의장 또는 리스크관리팀장</p>
+        <p>· 중점 감사항목 = 매월 작성 및 리스크관리협의체 보고 여부</p>` }
+    ]},
+    { t:'4. 시장 VaR (p.88)', s:[
+      { t:'산식', h:`
+        <p><b>시장리스크 위험자본 = Max[전월말 VaR, 60일 평균 VaR × 4]</b></p>
+        <p><b>시장 VaR = a × W × s × √t</b><br>a: 신뢰계수(99% → 3.1) / W: 현재가치 / t: 보유기간 <b>10일</b></p>
+        <p class="small">VaR = 정상 시장상황에서 주어진 신뢰수준·보유기간 동안 불리한 변동으로 발생할 수 있는 최대예상손실금액</p>` }
+    ]}
+  ]
+};
+
 /* ===== 4. 저장소 ===== */
 const LS_KEY = 'nh_risk_adaptive_quiz_v1';
 let STORAGE_OK = true;
 try { localStorage.setItem('__quiz_test__', '1'); localStorage.removeItem('__quiz_test__'); }
 catch(e){ STORAGE_OK = false; }
-const DEFAULT_SETTINGS = { theme:'auto', size:10, variantCycle:true, aiModel:'gemini-2.5-flash', aiOnWrong:false };
+const DEFAULT_SETTINGS = { theme:'auto', size:10, variantCycle:true, aiModel:'gemini-2.5-flash', aiOnWrong:false, showWeek1:false };
 
 let store = {
   v:1, settings: Object.assign({}, DEFAULT_SETTINGS), progress:{}, stats:{ answered:0, correct:0, today:'', todayCount:0 }
@@ -1684,9 +2306,23 @@ function subjectOf(id){
 function idsOfSubject(sid){
   return ALL_IDS.filter(id => subjectOf(id) === sid);
 }
+
+/* ===== 5-B. 주차 표시 (1주차 과목은 자료 보존 + 기본 숨김) ===== */
+function showWeek1(){ return !!(store.settings && store.settings.showWeek1); }
+function isVisibleSubject(s){ return !!(s && (s.week !== 1 || showWeek1())); }
+function visibleSubjects(){ return SUBJECTS.filter(isVisibleSubject); }
+function isVisibleId(id){
+  const sid = subjectOf(id);
+  const s = SUBJECTS.filter(x => x.id === sid)[0];
+  return s ? isVisibleSubject(s) : true;
+}
+function visibleIds(){ return ALL_IDS.filter(isVisibleId); }
 function masteredCount(ids){ return ids.filter(id => prog(id).status === 'master').length; }
 function wrongIds(){
-  return ALL_IDS.filter(id => { const p = prog(id); return p.w > 0 && p.status !== 'master'; });
+  return ALL_IDS.filter(id => {
+    if (!isVisibleId(id)) return false;
+    const p = prog(id); return p.w > 0 && p.status !== 'master';
+  });
 }
 
 /* ===== 6. 세션 ===== */
@@ -1706,9 +2342,9 @@ function startSession(mode, subject){
 
 function poolIds(){
   if (!session) return [];
-  if (session.mode === 'calc') return TEMPLATES.map(t => t.id);
+  if (session.mode === 'calc') return TEMPLATES.filter(t => isVisibleId(t.id)).map(t => t.id);
   if (session.mode === 'single') return ALL_IDS.slice();
-  let ids = session.subject ? idsOfSubject(session.subject) : ALL_IDS.slice();
+  let ids = session.subject ? idsOfSubject(session.subject) : visibleIds();
   return ids;
 }
 
@@ -1836,6 +2472,7 @@ function startAiSession(){
 function pickAiSeed(){
   const recent = session ? session.recent.slice(-8) : [];
   const cands = ALL_IDS.filter(id => {
+    if (!isVisibleId(id)) return false;
     if (recent.indexOf(id) >= 0) return false;
     if (AI_INSTANCES[id]) return false;
     const q = BY_ID[id];
@@ -2007,20 +2644,95 @@ const $ = sel => document.querySelector(sel);
 const STATUS_LABEL = { new:'신규', wrong:'복습 필요', once:'1회 정답', master:'마스터' };
 const TYPE_LABEL = { mc:'선다형', ox:'O / X', calc:'계산', case:'사례형' };
 
-function showScreen(name){
-  ['home','quiz','result','note','settings','help'].forEach(n => {
+/* 안드로이드 뒤로가기: 화면 이동을 history에 쌓고, 홈이 아니면 홈으로 */
+function navPush(name){
+  try{
+    const cur = history.state && history.state.screen;
+    if (name === 'home'){
+      if (cur && cur !== 'home'){ history.back(); }
+      return;
+    }
+    if (cur === name) return;
+    history.pushState({ screen:name }, '');
+  }catch(e){ /* file:// 등 history 제한 환경은 무시 */ }
+}
+
+function showScreen(name, opts){
+  ['home','quiz','result','note','settings','help','summary'].forEach(n => {
     const el = $('#screen-' + n);
     if (el) el.classList.toggle('active', n === name);
   });
   if (name === 'home') renderHome();
   if (name === 'note') renderNote();
   if (name === 'settings') renderSettings();
+  if (name === 'summary') renderSummary();
+  if (!opts || !opts.back) navPush(name);
   window.scrollTo({ top:0, behavior:'instant' });
 }
 
+/* ===== 7-B. 핵심 요약 탭 ===== */
+let sumSubject = '';
+let sumQuery = '';
+function summarySubjects(){ return visibleSubjects().filter(s => !!SUMMARIES[s.id]); }
+
+function renderSummary(){
+  const chips = $('#sumSubjects');
+  const body = $('#sumBody');
+  if (!chips || !body) return;
+  const subs = summarySubjects();
+  const badge = $('#sumBadge');
+  if (!subs.length){
+    chips.innerHTML = '';
+    if (badge) badge.textContent = '0과목';
+    body.innerHTML = '<div class="card" style="padding:18px; text-align:center; font-size:13px; color:var(--sub)">표시할 요약이 없어요.<br>설정에서 1주차 과목 보기를 켜 보세요.</div>';
+    return;
+  }
+  if (badge) badge.textContent = subs.length + '과목 · ' + subs.reduce((n, s) => n + (SUMMARIES[s.id] || []).length, 0) + '장';
+  if (!sumSubject || !subs.some(s => s.id === sumSubject)) sumSubject = subs[0].id;
+
+  chips.innerHTML = subs.map(s => {
+    const done = s.ready || idsOfSubject(s.id).length > 0;
+    return '<button class="chip' + (s.id === sumSubject ? ' on' : '') + '" data-sub="' + s.id + '">' +
+      escapeHtml(s.short || s.name) + (done ? '' : ' 🔒') + '</button>';
+  }).join('');
+
+  const q = (sumQuery || '').trim();
+  if (q){
+    const ql = q.toLowerCase();
+    const hits = [];
+    subs.forEach(s => {
+      (SUMMARIES[s.id] || []).forEach(ch => (ch.s || []).forEach(sec => {
+        const text = (sec.t + ' ' + String(sec.h || '')).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+        if (text.toLowerCase().indexOf(ql) >= 0) hits.push({ subj:s, ch:ch.t, sec:sec });
+      }));
+    });
+    if (!hits.length){
+      body.innerHTML = '<div class="card" style="padding:18px; text-align:center; font-size:13px; color:var(--sub)">‘' +
+        escapeHtml(q) + '’ 검색 결과가 없어요.<br>다른 단어로 찾아보세요.</div>';
+      return;
+    }
+    body.innerHTML = '<div class="srchinfo">‘' + escapeHtml(q) + '’ 검색 결과 ' + hits.length + '개</div>' +
+      hits.map(h => '<div class="srchitem"><div class="sh">' + escapeHtml(h.subj.short || h.subj.name) + ' · ' + escapeHtml(h.ch) + '</div>' +
+        '<div class="sum"><b>' + escapeHtml(h.sec.t) + '</b>' + String(h.sec.h || '') + '</div></div>').join('');
+    return;
+  }
+
+  const cur = subs.filter(s => s.id === sumSubject)[0];
+  const chapters = SUMMARIES[sumSubject] || [];
+  body.innerHTML = '<div class="sumhead">' + escapeHtml(cur.name) + ' · ' + escapeHtml(cur.tag || '') + ' · ' + chapters.length + '장</div>' +
+    chapters.map((ch, i) => {
+      const secs = (ch.s || []).map((sec, j) =>
+        '<details class="subacc"' + (i === 0 && j === 0 ? ' open' : '') + '><summary>' + escapeHtml(sec.t) +
+        '<span class="sc">▾</span></summary><div class="sum">' + String(sec.h || '') + '</div></details>').join('');
+      return '<details class="acc"' + (i === 0 ? ' open' : '') + '><summary><span class="n">' + (i + 1) + '</span>' +
+        escapeHtml(ch.t) + '<span class="cv">▾</span></summary><div class="accbody">' + secs + '</div></details>';
+    }).join('');
+}
+
 function renderHome(){
-  const total = ALL_IDS.length;
-  const mastered = masteredCount(ALL_IDS);
+  const vis = visibleIds();
+  const total = vis.length;
+  const mastered = masteredCount(vis);
   const pct = total ? Math.round(mastered / total * 100) : 0;
   $('#masterPct').textContent = pct + '%';
   $('#masterLine').textContent = '마스터 ' + mastered + ' / ' + total + ' 문항';
@@ -2051,10 +2763,20 @@ function renderHome(){
   }
   if (aiNote) aiNote.style.display = aiOn ? '' : 'none';
 
+  /* 1주차 숨김 상태에 따라 계산 연습·안내문 처리 */
+  const calcBtn = $('#startCalc');
+  if (calcBtn) calcBtn.style.display = showWeek1() ? '' : 'none';
+  const subjLine = $('#subjectLine');
+  if (subjLine) subjLine.textContent = showWeek1() ? '1주차 3과목 + 2주차 8과목' : '2주차 8과목 · 신용평가 탑재';
+  const footEl = $('#footNote');
+  if (footEl) footEl.innerHTML = showWeek1()
+    ? '1주차 3과목은 <b>설정 → 1주차 과목 보기</b>에서 언제든 끌 수 있어요.<br>(2주차 나머지 7과목은 교재 주시면 바로 탑재)'
+    : '2주차 나머지 7과목은 교재·녹음을 주시면 바로 탑재해요.<br>1주차 3과목은 설정에서 켜면 다시 보입니다.';
+
   /* 과목 목록 */
   const list = $('#subjectList');
   list.innerHTML = '';
-  SUBJECTS.forEach(s => {
+  visibleSubjects().forEach(s => {
     const ids = idsOfSubject(s.id);
     const m = masteredCount(ids);
     const pctS = ids.length ? Math.round(m / ids.length * 100) : 0;
@@ -2220,8 +2942,9 @@ function renderQuiz(isFeedback){
     }
   }
 
-  const total = ALL_IDS.length;
-  const m = masteredCount(ALL_IDS);
+  const visIds = visibleIds();
+  const total = visIds.length;
+  const m = masteredCount(visIds);
   const acc = session.count ? Math.round(session.correct / session.count * 100) : 0;
   $('#quizFoot').textContent = '정답률 ' + acc + '% · 전체 마스터 ' + Math.round(m / total * 100) + '% (' + m + '/' + total + ')';
 }
@@ -2299,7 +3022,7 @@ function renderNote(){
   }
   $('#noteStart').disabled = false;
 
-  SUBJECTS.forEach(s => {
+  visibleSubjects().forEach(s => {
     const sub = ids.filter(id => subjectOf(id) === s.id);
     if (!sub.length) return;
     const head = document.createElement('div');
@@ -2334,7 +3057,7 @@ function renderSettings(){
   const note = $('#storageNote');
   if (note){
     note.innerHTML = STORAGE_OK
-      ? '리스크관리 적응형 퀴즈 v1.1 · 1주차 3과목 탑재 + Gemini AI 변형<br>학습 기록과 API 키는 이 기기 브라우저에만 저장됩니다.'
+      ? '리스크관리 적응형 퀴즈 v2.0 · 2주차 신용평가모형 탑재 + 핵심 요약 탭<br>1주차 3과목은 자료 보존 · 설정에서 표시 on/off · 학습 기록과 API 키는 이 기기 브라우저에만 저장됩니다.'
       : '⚠️ 이 브라우저에서는 기록 저장이 막혀 있어요.<br>앱은 그대로 쓸 수 있지만, 창을 닫으면 진도가 사라집니다.';
   }
   document.querySelectorAll('#themeSeg button').forEach(b => {
@@ -2342,6 +3065,8 @@ function renderSettings(){
   });
   $('#sizeSel').value = String(store.settings.size);
   $('#variantToggle').checked = !!store.settings.variantCycle;
+  const w1 = $('#week1Toggle');
+  if (w1) w1.checked = showWeek1();
   renderAiSettings();
 }
 
@@ -2428,6 +3153,7 @@ function bindEvents(){
   $('#startCalc').addEventListener('click', () => startSession('calc'));
   $('#startAi').addEventListener('click', startAiSession);
 
+  $('#openSummary').addEventListener('click', () => showScreen('summary'));
   $('#openNote').addEventListener('click', () => showScreen('note'));
   $('#openSettings').addEventListener('click', () => showScreen('settings'));
   $('#openHelp').addEventListener('click', () => showScreen('help'));
@@ -2461,6 +3187,33 @@ function bindEvents(){
   $('#variantToggle').addEventListener('change', e => {
     store.settings.variantCycle = e.target.checked;
     saveStore();
+  });
+  $('#week1Toggle').addEventListener('change', e => {
+    store.settings.showWeek1 = !!e.target.checked;
+    saveStore();
+    sumSubject = '';
+    renderHome(); renderSettings();
+    toast(e.target.checked ? '1주차 3과목을 표시합니다' : '1주차 3과목을 숨겼습니다');
+  });
+
+  /* 요약 탭: 과목 칩 · 검색 */
+  const sumChips = $('#sumSubjects');
+  if (sumChips) sumChips.addEventListener('click', e => {
+    const btn = e.target.closest('button[data-sub]');
+    if (!btn) return;
+    sumSubject = btn.dataset.sub;
+    sumQuery = '';
+    const inp = $('#sumSearch'); if (inp) inp.value = '';
+    renderSummary();
+    window.scrollTo({ top:0, behavior:'instant' });
+  });
+  const sumInput = $('#sumSearch');
+  if (sumInput) sumInput.addEventListener('input', e => { sumQuery = e.target.value; renderSummary(); });
+
+  window.addEventListener('popstate', () => {
+    const active = document.querySelector('.screen.active');
+    const cur = active ? active.id.replace('screen-', '') : 'home';
+    if (cur !== 'home') showScreen('home', { back:true });
   });
 
   $('#backupBtn').addEventListener('click', () => {
@@ -2627,7 +3380,9 @@ window.__quiz = {
   AI_INSTANCES, aiModel, aiKeyPresent, aiGenerateVariant, aiVariantFromFeedback,
   aiNormalize, aiParseJson, aiBody, aiPromptFor, aiErrorText, aiTestConnection,
   startAiSession, serveNextAi,
-  setTheme(t){ store.settings.theme = t; applyTheme(); }
+  setTheme(t){ store.settings.theme = t; applyTheme(); },
+  visibleIds, visibleSubjects, isVisibleSubject, showWeek1, SUMMARIES,
+  renderSummary, get sumSubject(){ return sumSubject; }
 };
 </script>
 </body>
