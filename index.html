@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#2f6bff">
 <title>리스크관리 적응형 퀴즈 · 농협 리스크관리전문역 6기</title>
-<meta name="app-version" content="v2.2 · Gemini 3.5/3.8 모델 업데이트">
+<meta name="app-version" content="v2.3 · 과목별 AI 실전 변형 추가">
 <style>
   /* ============ 테마 변수 ============ */
   :root{
@@ -111,6 +111,37 @@
   .bar{height:7px; border-radius:99px; background:var(--line); overflow:hidden; margin-top:10px;}
   .bar i{display:block; height:100%; border-radius:99px; background:linear-gradient(90deg,var(--brand),var(--brand2)); transition:width .5s ease;}
   .bar.locked-bar i{background:var(--sub);}
+  /* 과목 카드 하단 액션 — 과목 상세(허브) 화면 */
+  .subj-go{display:flex; align-items:center; justify-content:flex-end; gap:4px; margin-top:9px;
+    font-size:11.5px; font-weight:800; color:var(--brand); letter-spacing:-.2px;}
+  .hub-actions{display:grid; gap:10px; margin-top:12px;}
+  .hub-btn{display:flex; align-items:center; gap:12px; width:100%; text-align:left; padding:14px 16px; min-height:64px;
+    border-radius:16px; border:1px solid var(--line); background:var(--card); color:var(--ink);
+    font-family:inherit; cursor:pointer; box-shadow:var(--shadow-sm); -webkit-tap-highlight-color:transparent;}
+  .hub-btn:active{transform:scale(.99);}
+  .hub-btn i{font-style:normal; font-size:22px; flex:0 0 26px; text-align:center;}
+  .hub-btn b{display:block; font-size:15px; letter-spacing:-.4px;}
+  .hub-btn span{display:block; font-size:11.5px; color:var(--sub); margin-top:3px; letter-spacing:-.2px;}
+  .hub-btn.ai{border-color:transparent; color:#fff; background:linear-gradient(135deg,#7c5cff 0%,#2f6bff 100%);
+    box-shadow:0 8px 20px rgba(80,90,255,.26);}
+  .hub-btn.ai span{color:rgba(255,255,255,.86);}
+  .hub-btn.ai.need-key{background:var(--brand-soft); color:var(--brand); box-shadow:none; border-color:var(--brand-soft);}
+  .hub-btn.ai.need-key span{color:var(--brand); opacity:.8;}
+  .subj-hero{padding:14px 16px;}
+  .subj-hero .line{display:flex; align-items:baseline; justify-content:space-between; gap:10px;}
+  .subj-hero .line b{font-size:22px; letter-spacing:-.8px;}
+  .subj-hero .line span{font-size:11.5px; color:var(--sub); letter-spacing:-.2px;}
+  .subj-hero .progress{margin-top:10px;}
+  .subj-note{margin:10px 0 0; font-size:11.5px; color:var(--sub); letter-spacing:-.2px; line-height:1.6;}
+
+  .quick-row{margin:12px 0 0;}
+  .quick-btn{display:flex; align-items:center; justify-content:space-between; gap:10px; width:100%; min-height:46px;
+    padding:0 14px; border-radius:14px; border:1px solid var(--brand-soft); background:var(--brand-soft);
+    color:var(--brand); font-family:inherit; font-size:14px; font-weight:800; letter-spacing:-.3px; cursor:pointer;}
+  .quick-btn span{font-size:11.5px; font-weight:600; opacity:.72; letter-spacing:-.2px;}
+  .quick-btn:active{transform:scale(.99);}
+  .subj-reset{display:flex; gap:8px; align-items:center; margin-top:9px;}
+  .subj-reset select{flex:1; min-width:0;}
 
   .engine-card{margin-top:18px; padding:14px 16px; border-radius:16px; background:var(--brand-soft); border:1px solid transparent;}
   .engine-card h4{margin:0 0 6px; font-size:12.5px; color:var(--brand); letter-spacing:-.2px;}
@@ -361,6 +392,10 @@
       </div>
     </div>
 
+    <div class="quick-row">
+      <button class="quick-btn" id="openSummary">📘 핵심 요약 <span>과목별 요약·표 바로 보기 ›</span></button>
+    </div>
+
     <div class="actions">
       <button class="btn primary" id="startMix">▶ 오늘의 학습 시작 <span id="mixCount" style="opacity:.8;font-weight:700;font-size:13px">10문항</span></button>
       <p class="action-note" id="mixNote">새 문제 → 복습 → 마스터 순으로 골고루 출제돼요</p>
@@ -387,13 +422,50 @@
     </div>
 
     <div class="tools">
-      <button class="btn" id="openSummary"><i>📘</i>핵심 요약</button>
       <button class="btn" id="openNote"><i>📕</i>오답 노트</button>
       <button class="btn" id="openSettings"><i>⚙️</i>설정·백업</button>
       <button class="btn" id="openHelp"><i>❓</i>사용법</button>
     </div>
 
     <p class="footnote" id="footNote">2주차 나머지 6과목은 교재·녹음을 주시면 바로 탑재해요.<br>1주차 3과목은 설정에서 켜면 다시 보입니다.</p>
+  </section>
+
+  <!-- ================= 과목 상세(허브) ================= -->
+  <section id="screen-subject" class="screen">
+    <div class="sub-head">
+      <button class="icon-btn" id="subjBack" aria-label="뒤로">←</button>
+      <h2 id="subjName">과목</h2>
+      <span class="pill real" id="subjTag">배점</span>
+    </div>
+
+    <div class="card subj-hero">
+      <div class="line"><b id="subjPct">0%</b><span id="subjMeta">0문항 · 마스터 0 / 0</span></div>
+      <div class="progress"><i id="subjBar" style="width:0%"></i></div>
+      <div class="stat-row" style="margin-top:12px">
+        <div class="stat"><b id="subjStatMaster">0</b><span>마스터</span></div>
+        <div class="stat"><b id="subjStatWrong">0</b><span>오답 대기</span></div>
+        <div class="stat"><b id="subjStatNew">0</b><span>미풀이</span></div>
+      </div>
+      <p class="subj-note" id="subjNote"></p>
+    </div>
+
+    <div class="hub-actions">
+      <button class="hub-btn" id="subjSummary" type="button">
+        <i>📘</i><span style="flex:1"><b>핵심 요약</b><span id="subjSummaryHint">이 과목 요약·표 바로 보기</span></span>
+      </button>
+      <button class="hub-btn" id="subjQuiz" type="button">
+        <i>📝</i><span style="flex:1"><b>문제 풀기</b><span id="subjQuizHint">이 과목 적응형 문제로 학습</span></span>
+      </button>
+      <button class="hub-btn ai" id="subjAi" type="button">
+        <i>🤖</i><span style="flex:1"><b>AI 실전 변형</b><span id="subjAiHint">Gemini가 이 과목 문항으로 새 문제 5개</span></span>
+      </button>
+    </div>
+
+    <div class="actions" style="margin-top:16px">
+      <button class="btn ghost" id="subjReset" type="button" style="color:var(--bad)">🔄 이 과목 진도 초기화</button>
+    </div>
+
+    <p class="footnote">틀린 문제는 3~5문제 뒤 다시 나옵니다 · 연속 2정답이면 마스터</p>
   </section>
 
   <!-- ================= 퀴즈 ================= -->
@@ -463,7 +535,7 @@
   <!-- ================= 핵심 요약 ================= -->
   <section id="screen-summary" class="screen">
     <div class="sub-head">
-      <button class="icon-btn" data-home="1" aria-label="홈으로">←</button>
+      <button class="icon-btn" id="sumBack" aria-label="뒤로">←</button>
       <h2>핵심 요약</h2>
       <span class="pill gray" id="sumBadge">요약</span>
     </div>
@@ -574,6 +646,14 @@
         <div><div class="label">진도 초기화</div><div class="desc">모든 학습 기록을 지우고 신규 상태로</div></div>
         <button class="btn small" id="resetBtn" style="width:auto; color:var(--bad)">초기화</button>
       </div>
+      <div class="set-row" style="display:block">
+        <div class="label">과목별 초기화</div>
+        <div class="desc">고른 과목의 진도·오답·마스터 기록만 지우고, 다른 과목은 그대로 둡니다</div>
+        <div class="subj-reset">
+          <select class="sel" id="resetSubjSel" aria-label="초기화할 과목 선택"></select>
+          <button class="btn small" id="resetSubjBtn" type="button" style="width:auto; color:var(--bad)">이 과목 초기화</button>
+        </div>
+      </div>
     </div>
 
     <div class="card set-group">
@@ -597,7 +677,7 @@
 
     <input type="file" id="fileRestore" accept="application/json,.json" style="display:none">
     <input type="file" id="fileQuestions" accept="application/json,.json" style="display:none">
-    <p class="footnote" id="storageNote">리스크관리 적응형 퀴즈 v2.2 · Gemini 3.5/3.8 모델 업데이트 + 핵심 요약 탭<br>학습 기록과 API 키는 이 기기 브라우저에만 저장됩니다.</p>
+    <p class="footnote" id="storageNote">리스크관리 적응형 퀴즈 v2.3 · 과목별 AI 실전 변형 추가<br>학습 기록과 API 키는 이 기기 브라우저에만 저장됩니다.</p>
   </section>
 
   <!-- ================= 사용법 ================= -->
@@ -650,7 +730,8 @@
       <p style="font-size:13.5px; margin:0; line-height:1.75; letter-spacing:-.3px">
         설정 → <b>AI 실시간 변형</b>에서 Gemini API 키를 등록하면 두 가지가 열립니다.<br>
         · 답을 본 뒤 <b>🤖 AI 새 변형 문제</b> — 같은 개념(교재 포인트)을 새 사례·수치·함정으로 다시 묻는 문제 1개<br>
-        · 홈의 <b>🤖 AI 실전 변형 5문제</b> — 3과목에서 골고루 AI 문제로 실전 연습<br>
+        · 홈의 과목 카드 → <b>과목 상세</b>에서 <b>🤖 AI 실전 변형</b> — 그 과목 문항만 골라 AI 문제 5개로 집중 연습 (미마스터 우선)<br>
+        · 홈의 <b>🤖 AI 실전 변형 5문제</b> — 과목 구분 없이 골고루 AI 문제로 실전 연습<br>
         키가 없거나 한도·네트워크·형식 오류가 나면 <b>내장 변형 문제로 자연스럽게</b> 이어집니다.<br>
         AI 문항은 학습 기록의 마스터율 계산에 섞이지 않고, 채점·해설은 일반 문항과 똑같이 동작합니다.
       </p>
@@ -3336,51 +3417,87 @@ function quizScreenVisible(){
   return !!(el && el.classList.contains('active'));
 }
 
-/* ===== 6-B. AI 실전 변형 세션 (홈의 🤖 AI 실전 변형 5문제) ===== */
-function startAiSession(){
+/* ===== 6-B. AI 실전 변형 세션 (홈의 🤖 AI 실전 변형 5문제 · 과목 카드의 🤖 AI 변형) ===== */
+function startAiSession(subjectId){
+  const sid = subjectId || null;
+  const subj = sid ? SUBJECTS.filter(s => s.id === sid)[0] : null;
   if (!aiKeyPresent()){
-    showScreen('settings');
-    toast('먼저 Gemini API 키를 등록해 주세요');
+    gotoAiKeySettings(subj
+      ? '🤖 ' + subj.name + ' AI 변형을 쓰려면 Gemini API 키가 필요해요 — 설정에서 등록해 주세요'
+      : '먼저 Gemini API 키를 등록해 주세요');
     return;
   }
   session = {
-    mode:'ai', subject:null, target:5, queue:[], recent:[], count:0, correct:0, mastered:0,
-    answered:false, instance:null, history:[], finished:false, loading:true
+    mode:'ai', subject:sid, target:5, queue:[], recent:[], count:0, correct:0, mastered:0,
+    answered:false, instance:null, history:[], finished:false, loading:true, aiError:'', aiErrorSeed:'', aiFallbackUsed:0
   };
   showScreen('quiz');
   serveNextAi();
 }
 
-function pickAiSeed(){
-  const recent = session ? session.recent.slice(-8) : [];
-  const cands = ALL_IDS.filter(id => {
-    if (!isVisibleId(id)) return false;
-    if (recent.indexOf(id) >= 0) return false;
-    if (AI_INSTANCES[id]) return false;
+/* 키가 없을 때: 설정 화면으로 데려가 API 키 칸을 바로 짚어 준다 */
+function gotoAiKeySettings(msg){
+  showScreen('settings');
+  toast(msg);
+  aiSetStatus('bad', '🤖 AI 변형을 쓰려면 여기에 Gemini API 키를 붙여넣고 저장을 눌러 주세요');
+  const inp = $('#aiKeyInput');
+  if (inp){
+    setTimeout(() => {
+      try{
+        inp.scrollIntoView({ behavior:'smooth', block:'center' });
+        inp.focus({ preventScroll:true });
+      }catch(e){ try{ inp.focus(); }catch(e2){} }
+    }, 80);
+  }
+}
+
+/* 과목 AI 세션의 씨드 풀 — 그 과목 정적 문항만 (계산 템플릿·이미 만든 AI 문항 제외) */
+function aiSeedPool(sid){
+  return ALL_IDS.filter(id => {
     const q = BY_ID[id];
-    if (!q || q.t === 'calc') return false;
+    if (!q || AI_INSTANCES[id]) return false;
+    if (q.t === 'calc') return false;
+    if (!isVisibleId(id)) return false;
+    if (sid && q.s !== sid) return false;
     const subj = SUBJECTS.filter(s => s.id === q.s)[0];
     return !!(subj && (subj.ready || idsOfSubject(q.s).length));
   });
-  const pool = cands.length ? cands : ALL_IDS.filter(id => BY_ID[id] && BY_ID[id].t !== 'calc');
-  if (!pool.length) return null;
-  return pool[Math.floor(Math.random() * pool.length)];
 }
 
-async function serveNextAi(){
+function pickAiSeed(sid){
+  const pool = aiSeedPool(sid || (session && session.subject) || null);
+  if (!pool.length) return null;
+  const recent = session ? session.recent.slice(-8) : [];
+  let cands = pool.filter(id => recent.indexOf(id) < 0);
+  if (!cands.length) cands = pool;
+  /* 무마스터 우선: 복습 필요 > 1회 정답 > 신규 > 마스터 */
+  const weighted = [];
+  cands.forEach(id => {
+    const st = prog(id).status;
+    const w = st === 'wrong' ? 5 : st === 'once' ? 4 : st === 'master' ? 1 : 3;
+    for (let i = 0; i < w; i++) weighted.push(id);
+  });
+  return weighted[Math.floor(Math.random() * weighted.length)];
+}
+
+async function serveNextAi(preferSeedId){
   if (!session || session.finished) return;
   if (session.count >= session.target) return finishSession();
 
   const token = ++serveToken;
   session.loading = true;
+  session.aiError = '';
   session.answered = false;
   session.answeredChoice = null;
   renderQuiz();
   window.scrollTo({ top:0, behavior:'instant' });
 
-  const seedId = pickAiSeed();
+  const seedId = (preferSeedId && BY_ID[preferSeedId]) ? preferSeedId : pickAiSeed(session.subject);
   const seed = seedId ? instantiate(seedId) : null;
-  if (!seed){ session.loading = false; return finishSession(true); }
+  if (!seed){
+    session.loading = false;
+    return finishSession(true);
+  }
   session.recent.push(seedId);
 
   let v = null;
@@ -3393,15 +3510,43 @@ async function serveNextAi(){
   if (v){
     session.instance = aiNewInstance(v, seed);
     toast('🤖 AI 변형 문제 ' + (session.count + 1) + ' / ' + session.target);
-    renderQuiz();
   } else {
-    toast((AI.lastError || 'AI 문제를 만들지 못했어요') + ' — 내장 변형 문제로 이어갑니다');
-    const sibs = siblingsOf(seedId);
-    const fallbackId = sibs.length ? pickSibling(seedId) : seedId;
-    session.recent.push(fallbackId);
-    session.instance = instantiate(fallbackId);
-    renderQuiz();
+    /* 실패(429 한도·키·네트워크 등) — 내장 문제로 몰래 넘기지 않고 재시도/대체를 고르게 한다 */
+    session.aiError = AI.lastError || 'AI 문제를 만들지 못했어요';
+    session.aiErrorSeed = seedId || '';
   }
+  renderQuiz();
+  window.scrollTo({ top:0, behavior:'instant' });
+}
+
+/* AI 생성 실패 화면에서 '다시 시도' */
+function aiRetrySeed(){
+  if (!session) return;
+  const seed = session.aiErrorSeed;
+  session.aiError = '';
+  serveNextAi(seed);
+}
+
+/* AI 생성 실패 화면에서 '내장 문제로 대체' */
+function aiFallbackNow(){
+  if (!session) return;
+  const seedId = session.aiErrorSeed;
+  session.aiError = '';
+  session.aiFallbackUsed = (session.aiFallbackUsed || 0) + 1;
+  let id = null;
+  if (seedId && BY_ID[seedId]){
+    const sibs = siblingsOf(seedId);
+    id = sibs.length ? pickSibling(seedId) : seedId;
+  }
+  if (!id) id = pickAiSeed(session.subject);
+  if (!id) return finishSession(true);
+  session.recent.push(id);
+  session.loading = false;
+  session.answered = false;
+  session.answeredChoice = null;
+  session.instance = instantiate(id);
+  renderQuiz();
+  toast('📚 내장 문제로 이어갈게요');
   window.scrollTo({ top:0, behavior:'instant' });
 }
 
@@ -3526,30 +3671,111 @@ const $ = sel => document.querySelector(sel);
 const STATUS_LABEL = { new:'신규', wrong:'복습 필요', once:'1회 정답', master:'마스터' };
 const TYPE_LABEL = { mc:'선다형', ox:'O / X', calc:'계산', case:'사례형' };
 
-/* 안드로이드 뒤로가기: 화면 이동을 history에 쌓고, 홈이 아니면 홈으로 */
+/* 안드로이드 뒤로가기: 화면 이동을 history에 쌓고, 뒤로가기는 이전 화면(과목 상세 등)으로 */
+let navStack = ['home'];
+let currentSubject = '';
 function navPush(name){
   try{
-    const cur = history.state && history.state.screen;
+    const cur = navStack[navStack.length - 1];
     if (name === 'home'){
-      if (cur && cur !== 'home'){ history.back(); }
+      if (cur !== 'home'){ history.back(); }
       return;
     }
     if (cur === name) return;
-    history.pushState({ screen:name }, '');
+    navStack.push(name);
+    history.pushState({ screen:name, depth:navStack.length - 1 }, '');
   }catch(e){ /* file:// 등 history 제한 환경은 무시 */ }
 }
 
+function goBack(){
+  if (navStack.length > 1){
+    try{ history.back(); return; }catch(e){}
+  }
+  showScreen('home', { back:true });
+}
+
+/* '홈으로' 버튼 전용: 몇 단계를 거쳤든 홈까지 되돌아간다 */
+function goHome(){
+  const depth = navStack.length - 1;
+  navStack = ['home'];
+  if (depth > 0){
+    try{ history.go(-depth); }catch(e){}
+  }
+  showScreen('home', { back:true });
+  setTimeout(() => {
+    const home = document.getElementById('screen-home');
+    if (home && !home.classList.contains('active')) showScreen('home', { back:true });
+  }, 260);
+}
+
 function showScreen(name, opts){
-  ['home','quiz','result','note','settings','help','summary'].forEach(n => {
+  ['home','subject','quiz','result','note','settings','help','summary'].forEach(n => {
     const el = $('#screen-' + n);
     if (el) el.classList.toggle('active', n === name);
   });
   if (name === 'home') renderHome();
+  if (name === 'subject') renderSubject();
   if (name === 'note') renderNote();
   if (name === 'settings') renderSettings();
   if (name === 'summary') renderSummary();
   if (!opts || !opts.back) navPush(name);
   window.scrollTo({ top:0, behavior:'instant' });
+}
+
+/* ===== 7-A. 과목 상세(허브) 화면 ===== */
+function subjectStats(sid){
+  const ids = idsOfSubject(sid);
+  let master = 0, wrong = 0, fresh = 0;
+  ids.forEach(id => {
+    /* 읽기만 한다 — 기록이 없는 문항을 조회한다고 저장소에 빈 진도가 생기면 안 됨 */
+    const p = store.progress[id];
+    if (!p){ fresh += 1; return; }
+    if (p.status === 'master') master += 1;
+    else if (p.w > 0 || p.status === 'wrong') wrong += 1;
+    if (!p.seen) fresh += 1;
+  });
+  return { total: ids.length, master: master, wrong: wrong, fresh: fresh,
+    pct: ids.length ? Math.round(master / ids.length * 100) : 0 };
+}
+function openSubject(sid){
+  const s = SUBJECTS.filter(x => x.id === sid)[0];
+  if (!s) return;
+  const usable = s.ready || idsOfSubject(sid).length > 0;
+  if (!usable){
+    toast('이 과목은 준비 중이에요 — 교재·녹음을 주시면 바로 탑재할게요');
+    return;
+  }
+  currentSubject = sid;
+  showScreen('subject');
+}
+
+function renderSubject(){
+  const s = SUBJECTS.filter(x => x.id === currentSubject)[0];
+  if (!s || !isVisibleSubject(s)){
+    currentSubject = '';
+    showScreen('home', { back:true });
+    return;
+  }
+  const st = subjectStats(s.id);
+  const setText = (sel, txt) => { const el = $(sel); if (el) el.textContent = txt; };
+  setText('#subjName', s.name);
+  setText('#subjTag', s.tag || '');
+  setText('#subjPct', st.pct + '%');
+  setText('#subjMeta', st.total + '문항 · 마스터 ' + st.master + ' / ' + st.total + ' (' + st.pct + '%)');
+  setText('#subjStatMaster', String(st.master));
+  setText('#subjStatWrong', String(st.wrong));
+  setText('#subjStatNew', String(st.fresh));
+  setText('#subjNote', s.note || '');
+  const bar = $('#subjBar');
+  if (bar) bar.style.width = st.pct + '%';
+  const chapters = (SUMMARIES[s.id] || []).length;
+  setText('#subjSummaryHint', chapters ? '이 과목 요약·표 바로 보기 · ' + chapters + '장' : '이 과목 요약 보기');
+  setText('#subjQuizHint', '이 과목 ' + store.settings.size + '문항 적응형 학습');
+  const ai = $('#subjAi');
+  if (ai) ai.classList.toggle('need-key', !aiKeyPresent());
+  setText('#subjAiHint', aiKeyPresent()
+    ? 'Gemini ' + aiModel() + '가 매 문제 새 변형을 만듭니다'
+    : '먼저 Gemini API 키 등록 필요 — 누르면 설정으로 이동');
 }
 
 /* ===== 7-B. 핵심 요약 탭 ===== */
@@ -3656,26 +3882,30 @@ function renderHome(){
     ? '1주차 3과목은 <b>설정 → 1주차 과목 보기</b>에서 언제든 끌 수 있어요.<br>(2주차 나머지 6과목은 교재 주시면 바로 탑재)'
     : '2주차 나머지 6과목은 교재·녹음을 주시면 바로 탑재해요.<br>1주차 3과목은 설정에서 켜면 다시 보입니다.';
 
-  /* 과목 목록 */
+  /* 과목 목록 — 카드 탭 = 과목 상세(허브) 화면 */
   const list = $('#subjectList');
   list.innerHTML = '';
   visibleSubjects().forEach(s => {
+    const st = subjectStats(s.id);
     const ids = idsOfSubject(s.id);
-    const m = masteredCount(ids);
-    const pctS = ids.length ? Math.round(m / ids.length * 100) : 0;
+    const m = st.master;
+    const pctS = st.pct;
     const usable = s.ready || ids.length > 0;
     const el = document.createElement('button');
+    el.type = 'button';
     el.className = 'subject' + (usable ? '' : ' locked');
+    el.setAttribute('data-subject', s.id);
     el.innerHTML =
       '<div class="subject-top"><div>' +
         '<div class="subject-name">' + escapeHtml(s.name) + (usable ? '' : ' 🔒') + '</div>' +
-        '<div class="subject-meta">' + (usable ? (ids.length + '문항 · 마스터 ' + m) : escapeHtml(s.note || '준비 중')) + '</div>' +
+        '<div class="subject-meta">' + (usable ? (ids.length + '문항 · 마스터 ' + m + ' / ' + ids.length + ' <b style="color:var(--brand)">(' + pctS + '%)</b>') : escapeHtml(s.note || '준비 중')) + '</div>' +
       '</div><span class="pill ' + (usable ? 'real' : 'gray') + '">' + escapeHtml(s.tag) + '</span></div>' +
       '<div class="bar' + (usable ? '' : ' locked-bar') + '"><i style="width:' + (usable ? pctS : 0) + '%"></i></div>' +
-      (usable ? '<div class="subject-meta" style="margin-top:7px">' + escapeHtml(s.ready ? (s.note || '') : ('불러온 문제 ' + ids.length + '문항으로 채워진 과목')) + '</div>' : '');
-    if (usable){
-      el.addEventListener('click', () => startSession('subject', s.id));
-    }
+      (usable
+        ? '<div class="subject-meta" style="margin-top:7px">' + escapeHtml(s.ready ? (s.note || '') : ('불러온 문제 ' + ids.length + '문항으로 채워진 과목')) + '</div>' +
+          '<div class="subj-go">요약 · 문제 풀기 · 🤖 AI 변형 ›</div>'
+        : '');
+    el.addEventListener('click', () => openSubject(s.id));
     list.appendChild(el);
   });
 }
@@ -3683,6 +3913,7 @@ function renderHome(){
 function renderQuiz(isFeedback){
   if (!session) return;
   if (session.loading){ renderQuizLoading(); return; }
+  if (session.aiError){ renderQuizAiError(); return; }
   if (!session.instance) return;
   const inst = session.instance;
   const subj = SUBJECTS.filter(s => s.id === inst.s)[0];
@@ -3692,9 +3923,10 @@ function renderQuiz(isFeedback){
     : session.mode === 'ai' ? 'AI 실전 변형'
     : session.mode === 'single' ? '단일 문제'
     : session.mode === 'subject' ? '과목 학습' : '적응형 학습';
+  const subjShort = session.subject ? ((SUBJECTS.filter(s => s.id === session.subject)[0] || {}).short || '') : '';
 
   $('#quizSubject').textContent = (subj ? subj.name : inst.s) + ' · ' + (STATUS_LABEL[p.status] || '신규');
-  $('#quizMode').textContent = modeLabel + (session.mode === 'wrong' ? ' · 무한 반복' : '');
+  $('#quizMode').textContent = modeLabel + (session.mode === 'ai' && subjShort ? ' · ' + subjShort + ' 집중' : '') + (session.mode === 'wrong' ? ' · 무한 반복' : '');
   $('#quizCount').textContent = (session.count + 1) + ' / ' + (session.target === Infinity ? '∞' : session.target);
   const pct = session.target === Infinity ? Math.min(100, (session.count % 10) * 10) : Math.min(100, session.count / session.target * 100);
   $('#quizBar').style.width = pct + '%';
@@ -3789,14 +4021,17 @@ function renderQuiz(isFeedback){
     next.addEventListener('click', () => serveNext());
     acts.appendChild(next);
 
-    /* AI 새 변형 문제 — 같은 과목·핵심 개념·교재 포인트로 새 문제 1개 */
-    const aiBtn = document.createElement('button');
-    aiBtn.className = 'btn small ai' + (aiKeyPresent() ? '' : ' soft');
-    aiBtn.id = 'aiVariantBtn';
-    aiBtn.type = 'button';
-    aiBtn.textContent = '🤖 AI 새 변형 문제';
-    aiBtn.addEventListener('click', () => aiVariantFromFeedback(aiBtn, inst));
-    acts.appendChild(aiBtn);
+    /* AI 새 변형 문제 — 같은 과목·핵심 개념·교재 포인트로 새 문제 1개
+       (AI 실전 변형 세션은 '다음 문제'가 이미 AI 생성이라 중복 버튼을 두지 않는다) */
+    if (session.mode !== 'ai'){
+      const aiBtn = document.createElement('button');
+      aiBtn.className = 'btn small ai' + (aiKeyPresent() ? '' : ' soft');
+      aiBtn.id = 'aiVariantBtn';
+      aiBtn.type = 'button';
+      aiBtn.textContent = '🤖 AI 새 변형 문제';
+      aiBtn.addEventListener('click', () => aiVariantFromFeedback(aiBtn, inst));
+      acts.appendChild(aiBtn);
+    }
 
     const sib = siblingsOf(inst.baseId);
     if (sib.length){
@@ -3813,14 +4048,14 @@ function renderQuiz(isFeedback){
       const stop = document.createElement('button');
       stop.className = 'btn small';
       stop.textContent = '홈으로';
-      stop.addEventListener('click', () => showScreen('home'));
+      stop.addEventListener('click', () => goHome());
       row.appendChild(v); row.appendChild(stop);
       acts.appendChild(row);
     } else {
       const stop = document.createElement('button');
       stop.className = 'btn small ghost';
       stop.textContent = '홈으로';
-      stop.addEventListener('click', () => showScreen('home'));
+      stop.addEventListener('click', () => goHome());
       acts.appendChild(stop);
     }
   }
@@ -3835,17 +4070,70 @@ function renderQuiz(isFeedback){
 function renderQuizLoading(){
   const subj = session && session.subject ? SUBJECTS.filter(s => s.id === session.subject)[0] : null;
   $('#quizSubject').textContent = (subj ? subj.name : 'AI 실전 변형') + ' · 🤖 생성 중';
-  $('#quizMode').textContent = session.mode === 'ai' ? 'Gemini 실전 변형' : 'Gemini 변형 문제';
+  $('#quizMode').textContent = session.mode === 'ai'
+    ? ('Gemini 실전 변형' + (subj ? ' · ' + (subj.short || '') + ' 집중' : ''))
+    : 'Gemini 변형 문제';
   $('#quizCount').textContent = ((session.count || 0) + 1) + ' / ' + (session.target === Infinity ? '∞' : session.target);
   const base = session.target === Infinity ? 10 : Math.max(1, session.target);
   $('#quizBar').style.width = Math.min(100, ((session.count || 0) / base) * 100) + '%';
   $('#qBadges').innerHTML = '<span class="pill ai">🤖 Gemini</span><span class="pill gray">생성 중</span>';
   $('#qStem').innerHTML = '<div class="ai-load"><div class="spin"></div><b>AI가 새 변형 문제를 만들고 있어요</b>'
-    + '<span>' + escapeHtml(aiModel()) + ' · 보통 2~5초 걸려요<br>같은 개념을 새 사례·수치로 다시 묻습니다</span></div>';
+    + '<span>' + escapeHtml(aiModel()) + ' · 보통 2~5초 걸려요<br>'+ (subj ? escapeHtml(subj.name) + ' 문항을 새 사례·수치로 다시 물어요' : '같은 개념을 새 사례·수치로 다시 묻습니다') + '</span></div>';
   $('#qOptions').innerHTML = '';
   $('#qFeedback').innerHTML = '';
   $('#qActions').innerHTML = '';
   $('#quizFoot').textContent = 'Gemini에 문제를 요청하는 중입니다…';
+}
+
+/* AI 생성 실패 화면 — 재시도 / 내장 문제로 대체를 직접 고르게 한다 */
+function renderQuizAiError(){
+  const subj = session && session.subject ? SUBJECTS.filter(s => s.id === session.subject)[0] : null;
+  $('#quizSubject').textContent = (subj ? subj.name : 'AI 실전 변형') + ' · 🤖 생성 실패';
+  $('#quizMode').textContent = session.mode === 'ai'
+    ? ('Gemini 실전 변형' + (subj ? ' · ' + (subj.short || '') + ' 집중' : ''))
+    : 'Gemini 변형 문제';
+  $('#quizCount').textContent = ((session.count || 0) + 1) + ' / ' + (session.target === Infinity ? '∞' : session.target);
+  const base = session.target === Infinity ? 10 : Math.max(1, session.target);
+  $('#quizBar').style.width = Math.min(100, ((session.count || 0) / base) * 100) + '%';
+  $('#qBadges').innerHTML = '<span class="pill ai">🤖 Gemini</span><span class="pill wrong">생성 실패</span>';
+  $('#qStem').innerHTML = '<div class="ai-load"><b>🤖 AI 문제를 만들지 못했어요</b><span>' +
+    escapeHtml(session.aiError || 'AI 문제를 만들지 못했어요') +
+    '<br>다시 시도하거나, 같은 개념의 내장 문제로 이어갈 수 있어요</span></div>';
+  $('#qOptions').innerHTML = '';
+  $('#qFeedback').innerHTML = '';
+  const acts = $('#qActions');
+  acts.innerHTML = '';
+  const retry = document.createElement('button');
+  retry.className = 'btn primary';
+  retry.type = 'button';
+  retry.textContent = '🔄 다시 시도';
+  retry.addEventListener('click', aiRetrySeed);
+  acts.appendChild(retry);
+  const row = document.createElement('div');
+  row.className = 'row';
+  const alt = document.createElement('button');
+  alt.className = 'btn small';
+  alt.type = 'button';
+  alt.textContent = '📚 내장 문제로 풀기';
+  alt.addEventListener('click', aiFallbackNow);
+  row.appendChild(alt);
+  if (!aiKeyPresent()){
+    const key = document.createElement('button');
+    key.className = 'btn small ghost';
+    key.type = 'button';
+    key.textContent = '⚙️ 키 등록';
+    key.addEventListener('click', () => gotoAiKeySettings('Gemini API 키를 등록해 주세요'));
+    row.appendChild(key);
+  } else {
+    const stop = document.createElement('button');
+    stop.className = 'btn small ghost';
+    stop.type = 'button';
+    stop.textContent = '홈으로';
+    stop.addEventListener('click', () => goHome());
+    row.appendChild(stop);
+  }
+  acts.appendChild(row);
+  $('#quizFoot').textContent = '모델 ' + aiModel() + ' · AI 오류 — 잠시 뒤 다시 시도해 보세요';
 }
 
 function siblingsOf(id){
@@ -3875,6 +4163,12 @@ function renderResult(){
   else if (n > 0 && acc === 100){ emoji = '🏆'; title = '전부 정답!'; sub = '이 감각 그대로 시험장까지'; }
   else if (acc >= 80){ emoji = '🎉'; title = '좋아요, 합격권!'; sub = '오답만 한 번 더 돌리면 완벽'; }
   else if (acc >= 60){ emoji = '👍'; title = '괜찮아요'; sub = '오답 집중 모드로 한 바퀴 더'; }
+  if (session.mode === 'ai'){
+    const subjR = session.subject ? SUBJECTS.filter(s => s.id === session.subject)[0] : null;
+    emoji = (n > 0 && acc === 100) ? '🏆' : (acc >= 60 ? '🎉' : '💪');
+    title = 'AI 실전 변형 완료!';
+    sub = (subjR ? subjR.short + ' · ' : '') + 'AI 문제 ' + n + '개 — 한 세션 더 누르면 새 문제로 이어집니다';
+  }
   $('#resultEmoji').textContent = emoji;
   $('#resultTitle').textContent = title;
   $('#resultSub').textContent = sub;
@@ -3940,7 +4234,7 @@ function renderSettings(){
   const note = $('#storageNote');
   if (note){
     note.innerHTML = STORAGE_OK
-      ? '리스크관리 적응형 퀴즈 v2.2 · Gemini 3.5/3.8 모델 업데이트 + 핵심 요약 탭<br>1주차 3과목은 자료 보존 · 설정에서 표시 on/off · 학습 기록과 API 키는 이 기기 브라우저에만 저장됩니다.'
+      ? '리스크관리 적응형 퀴즈 v2.3 · 과목별 AI 실전 변형 추가<br>1주차 3과목은 자료 보존 · 설정에서 표시 on/off · 학습 기록과 API 키는 이 기기 브라우저에만 저장됩니다.'
       : '⚠️ 이 브라우저에서는 기록 저장이 막혀 있어요.<br>앱은 그대로 쓸 수 있지만, 창을 닫으면 진도가 사라집니다.';
   }
   document.querySelectorAll('#themeSeg button').forEach(b => {
@@ -3951,6 +4245,39 @@ function renderSettings(){
   const w1 = $('#week1Toggle');
   if (w1) w1.checked = showWeek1();
   renderAiSettings();
+  renderResetSubjectOptions();
+}
+
+/* 설정 → 학습 기록 → 과목별 초기화: 활성화된 과목 목록을 채운다 (1주차 토글 ON 시 1주차 포함) */
+function resetSubjectList(){
+  return visibleSubjects().filter(s => s.ready || idsOfSubject(s.id).length > 0);
+}
+function renderResetSubjectOptions(){
+  const sel = $('#resetSubjSel');
+  if (!sel) return;
+  const subs = resetSubjectList();
+  const prev = sel.value;
+  sel.innerHTML = subs.map(s => {
+    const ids = idsOfSubject(s.id);
+    return '<option value="' + s.id + '">' + escapeHtml(s.name) + ' · 마스터 ' + masteredCount(ids) + '/' + ids.length + '</option>';
+  }).join('');
+  if (prev && subs.some(s => s.id === prev)) sel.value = prev;
+}
+
+function resetSubjectProgress(sid){
+  if (!sid) return;
+  const subj = SUBJECTS.filter(s => s.id === sid)[0];
+  const name = subj ? subj.name : sid;
+  if (!confirm('「' + name + '」 과목의 진도·오답·마스터 기록만 지울까요?\n다른 과목 기록은 그대로 남습니다.')) return;
+  let n = 0;
+  Object.keys(store.progress).forEach(k => {
+    if (subjectOf(k) === sid){ delete store.progress[k]; n += 1; }
+  });
+  saveStore();
+  renderHome();
+  renderSettings();
+  if (currentSubject && document.getElementById('screen-subject').classList.contains('active')) renderSubject();
+  toast('「' + name + '」 진도 ' + n + '문항을 초기화했어요');
 }
 
 function renderAiSettings(){
@@ -4034,24 +4361,39 @@ function bindEvents(){
     startSession('wrong');
   });
   $('#startCalc').addEventListener('click', () => startSession('calc'));
-  $('#startAi').addEventListener('click', startAiSession);
+  $('#startAi').addEventListener('click', () => startAiSession());
 
   $('#openSummary').addEventListener('click', () => showScreen('summary'));
+  $('#sumBack').addEventListener('click', goBack);
+
+  /* 과목 상세(허브) */
+  $('#subjBack').addEventListener('click', goBack);
+  $('#subjSummary').addEventListener('click', () => {
+    if (!currentSubject) return goHome();
+    sumSubject = currentSubject;
+    sumQuery = '';
+    const inp = $('#sumSearch'); if (inp) inp.value = '';
+    showScreen('summary');
+  });
+  $('#subjQuiz').addEventListener('click', () => { if (currentSubject) startSession('subject', currentSubject); });
+  $('#subjAi').addEventListener('click', () => { if (currentSubject) startAiSession(currentSubject); });
+  $('#subjReset').addEventListener('click', () => { if (currentSubject) resetSubjectProgress(currentSubject); });
   $('#openNote').addEventListener('click', () => showScreen('note'));
   $('#openSettings').addEventListener('click', () => showScreen('settings'));
   $('#openHelp').addEventListener('click', () => showScreen('help'));
-  $('#quizBack').addEventListener('click', () => showScreen('home'));
-  document.querySelectorAll('[data-home]').forEach(b => b.addEventListener('click', () => showScreen('home')));
+  $('#quizBack').addEventListener('click', goBack);
+  document.querySelectorAll('[data-home]').forEach(b => b.addEventListener('click', goBack));
 
   $('#againBtn').addEventListener('click', () => {
-    if (!session) return showScreen('home');
+    if (!session) return goHome();
+    if (session.mode === 'ai'){ startAiSession(session.subject); return; }
     startSession(session.mode === 'single' ? 'mix' : session.mode, session.subject);
   });
   $('#resultWrongBtn').addEventListener('click', () => {
     if (!wrongIds().length){ toast('오답이 없어요!'); return; }
     startSession('wrong');
   });
-  $('#resultHomeBtn').addEventListener('click', () => showScreen('home'));
+  $('#resultHomeBtn').addEventListener('click', goHome);
   $('#noteStart').addEventListener('click', () => {
     if (!wrongIds().length){ toast('오답이 없어요!'); return; }
     startSession('wrong');
@@ -4093,10 +4435,12 @@ function bindEvents(){
   const sumInput = $('#sumSearch');
   if (sumInput) sumInput.addEventListener('input', e => { sumQuery = e.target.value; renderSummary(); });
 
-  window.addEventListener('popstate', () => {
-    const active = document.querySelector('.screen.active');
-    const cur = active ? active.id.replace('screen-', '') : 'home';
-    if (cur !== 'home') showScreen('home', { back:true });
+  window.addEventListener('popstate', (e) => {
+    let target = (e && e.state && e.state.screen) ? e.state.screen : 'home';
+    if (target === 'subject' && !currentSubject) target = 'home';
+    const idx = navStack.lastIndexOf(target);
+    navStack = idx >= 0 ? navStack.slice(0, idx + 1) : ['home'];
+    showScreen(target, { back:true });
   });
 
   $('#backupBtn').addEventListener('click', () => {
@@ -4136,6 +4480,12 @@ function bindEvents(){
     store.settings = Object.assign({}, DEFAULT_SETTINGS);
     saveStore(); applyTheme(); renderHome(); renderSettings();
     toast('진도를 초기화했습니다');
+  });
+
+  const rsBtn = $('#resetSubjBtn');
+  if (rsBtn) rsBtn.addEventListener('click', () => {
+    const sel = $('#resetSubjSel');
+    resetSubjectProgress(sel ? sel.value : '');
   });
 
   $('#addQBtn').addEventListener('click', () => $('#fileQuestions').click());
@@ -4264,10 +4614,13 @@ window.__quiz = {
   showScreen, renderHome, renderQuiz, renderSettings,
   AI_INSTANCES, aiModel, aiKeyPresent, aiGenerateVariant, aiVariantFromFeedback,
   aiNormalize, aiParseJson, aiBody, aiPromptFor, aiErrorText, aiTestConnection,
-  startAiSession, serveNextAi,
+  startAiSession, serveNextAi, aiRetrySeed, aiFallbackNow, gotoAiKeySettings, aiSeedPool,
   setTheme(t){ store.settings.theme = t; applyTheme(); },
   visibleIds, visibleSubjects, isVisibleSubject, showWeek1, SUMMARIES,
-  renderSummary, get sumSubject(){ return sumSubject; }
+  renderSummary, get sumSubject(){ return sumSubject; },
+  resetSubjectProgress, renderResetSubjectOptions, resetSubjectList,
+  renderQuizLoading, renderQuizAiError, gotoAiKeySettings,
+  openSubject, renderSubject, goBack, goHome, subjectStats, get currentSubject(){ return currentSubject; }, get navStack(){ return navStack.slice(); }
 };
 </script>
 </body>
