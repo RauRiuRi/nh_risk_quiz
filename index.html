@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#2f6bff">
 <title>리스크관리 적응형 퀴즈 · 농협 리스크관리전문역 6기</title>
-<meta name="app-version" content="v2.1 · 2주차 유동성·금리·운영 추가">
+<meta name="app-version" content="v2.2 · Gemini 3.5/3.8 모델 업데이트">
 <style>
   /* ============ 테마 변수 ============ */
   :root{
@@ -540,8 +540,10 @@
       <div class="set-row">
         <div><div class="label">모델</div><div class="desc">기본은 빠른 무료 티어</div></div>
         <select class="sel" id="aiModelSel">
-          <option value="gemini-2.5-flash">gemini-2.5-flash (기본)</option>
-          <option value="gemini-2.0-flash">gemini-2.0-flash</option>
+          <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite (기본 · 빠르고 가벼움)</option>
+          <option value="gemini-3.8-flash">gemini-3.8-flash (최신 고성능)</option>
+          <option value="gemini-3.6-flash">gemini-3.6-flash (안정형)</option>
+          <option value="gemini-2.5-flash-lite">gemini-2.5-flash-lite (구형 호환)</option>
         </select>
       </div>
       <div class="set-row">
@@ -595,7 +597,7 @@
 
     <input type="file" id="fileRestore" accept="application/json,.json" style="display:none">
     <input type="file" id="fileQuestions" accept="application/json,.json" style="display:none">
-    <p class="footnote" id="storageNote">리스크관리 적응형 퀴즈 v2.1 · 2주차 유동성·금리·운영 추가 + 핵심 요약 탭<br>학습 기록과 API 키는 이 기기 브라우저에만 저장됩니다.</p>
+    <p class="footnote" id="storageNote">리스크관리 적응형 퀴즈 v2.2 · Gemini 3.5/3.8 모델 업데이트 + 핵심 요약 탭<br>학습 기록과 API 키는 이 기기 브라우저에만 저장됩니다.</p>
   </section>
 
   <!-- ================= 사용법 ================= -->
@@ -2808,7 +2810,10 @@ const LS_KEY = 'nh_risk_adaptive_quiz_v1';
 let STORAGE_OK = true;
 try { localStorage.setItem('__quiz_test__', '1'); localStorage.removeItem('__quiz_test__'); }
 catch(e){ STORAGE_OK = false; }
-const DEFAULT_SETTINGS = { theme:'auto', size:10, variantCycle:true, aiModel:'gemini-2.5-flash', aiOnWrong:false, showWeek1:false };
+const DEFAULT_SETTINGS = { theme:'auto', size:10, variantCycle:true, aiModel:'gemini-3.5-flash-lite', aiOnWrong:false, showWeek1:false };
+/* 2026-11 Google AI Studio 현행 Flash 계열 (2.5-flash는 2026-12-01부로 3.5-flash-lite로 라우팅) */
+const AI_MODELS = ['gemini-3.5-flash-lite', 'gemini-3.8-flash', 'gemini-3.6-flash', 'gemini-2.5-flash-lite'];
+let aiModelMigrated = false;
 
 let store = {
   v:1, settings: Object.assign({}, DEFAULT_SETTINGS), progress:{}, stats:{ answered:0, correct:0, today:'', todayCount:0 }
@@ -2821,6 +2826,11 @@ function loadStore(){
       const s = JSON.parse(raw);
       if (s && typeof s === 'object'){
         store.settings = Object.assign({}, DEFAULT_SETTINGS, s.settings || {});
+        /* 옛 모델명(gemini-2.5-flash 등)이 남아 있으면 현행 기본 모델로 조용히 이전 */
+        if (AI_MODELS.indexOf(store.settings.aiModel) < 0){
+          store.settings.aiModel = AI_MODELS[0];
+          aiModelMigrated = true;
+        }
         store.progress = s.progress || {};
         store.stats = Object.assign({ answered:0, correct:0, today:'', todayCount:0 }, s.stats || {});
         store.custom = s.custom || { subjects:[], questions:[] };
@@ -2828,6 +2838,7 @@ function loadStore(){
     }
   }catch(e){ console.warn('저장된 기록을 읽지 못했습니다', e); }
   if (!store.custom) store.custom = { subjects:[], questions:[] };
+  if (aiModelMigrated){ try{ saveStore(); }catch(e){} }
 }
 function saveStore(){
   try{ localStorage.setItem(LS_KEY, JSON.stringify(store)); }
@@ -2870,11 +2881,10 @@ function normalizeQuestion(item){
      · JSON 백업 내보내기는 store만 담으므로 키가 자동 제외된다
    ===================================================================== */
 const AI_KEY_LS = 'nh_risk_quiz_gemini_key_v1';
-const AI_MODELS = ['gemini-2.5-flash', 'gemini-2.0-flash'];
 const AI_TIMEOUT_MS = 45000;
 const AI_ENDPOINT = 'https://generativelanguage.googleapis.com/v1beta/models/';
 
-const AI = { key:'', storageOk:true, busy:false, lastError:'' };
+const AI = { key:'', storageOk:true, busy:false, lastError:'', lastSwitch:null };
 const AI_INSTANCES = {};   /* 즉석 생성된 AI 문항 (id → instance). 학습 기록 집계에는 섞지 않음 */
 let aiSeq = 0;
 
@@ -2895,7 +2905,10 @@ function clearAiKey(){
 function aiKeyPresent(){ return !!AI.key; }
 function aiModel(){
   const m = store && store.settings ? store.settings.aiModel : '';
-  return AI_MODELS.indexOf(m) >= 0 ? m : AI_MODELS[0];
+  if (AI_MODELS.indexOf(m) >= 0) return m;
+  /* 목록에 없는 옛 모델명이면 현행 기본 모델로 이전 */
+  if (store && store.settings) store.settings.aiModel = AI_MODELS[0];
+  return AI_MODELS[0];
 }
 function aiOnWrong(){ return !!(store && store.settings && store.settings.aiOnWrong); }
 function aiEnabled(){ return aiKeyPresent() && aiOnWrong(); }
@@ -2909,15 +2922,21 @@ function aiErrorText(status, detail){
   if (status === 400) return '요청이 거부됐어요(400). 모델 선택과 키를 확인해 주세요';
   if (status === 401 || status === 403) return '키 권한이 막혔어요(' + status + '). 키를 다시 만들어 주세요';
   if (status === 429) return '무료 한도(쿼터)를 다 썼어요. 잠시 뒤 다시 시도해 주세요';
-  if (status === 404) return '모델을 찾을 수 없어요(404). 모델을 바꿔 보세요';
+  if (status === 404) return '모델을 찾을 수 없어요(404). 자동 전환도 실패했어요 — 다른 모델을 골라 주세요';
   if (status >= 500) return 'Gemini 서버가 잠시 불안정해요(' + status + ')';
   return 'Gemini 응답 오류(' + status + ')';
 }
 
-async function geminiCall(body, keyOverride){
-  const key = String(keyOverride || AI.key || '').trim();
-  if (!key) throw new Error('Gemini API 키가 없어요');
-  const url = AI_ENDPOINT + encodeURIComponent(aiModel()) + ':generateContent?key=' + encodeURIComponent(key);
+function aiError(status, detail){
+  const err = new Error(aiErrorText(status, detail));
+  err.status = status;
+  err.detail = detail;
+  return err;
+}
+
+/* 모델 1개로 generateContent 1회 호출 */
+async function geminiAttempt(model, body, key){
+  const url = AI_ENDPOINT + encodeURIComponent(model) + ':generateContent?key=' + encodeURIComponent(key);
   const ctrl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
   const timer = ctrl ? setTimeout(() => { try{ ctrl.abort(); }catch(e){} }, AI_TIMEOUT_MS) : null;
   let res;
@@ -2937,7 +2956,7 @@ async function geminiCall(body, keyOverride){
   try{ data = await res.json(); }catch(e){ data = null; }
   if (!res.ok){
     const detail = data && data.error ? (data.error.message || data.error.status || '') : '';
-    throw new Error(aiErrorText(res.status, detail));
+    throw aiError(res.status, detail);
   }
   const cand = data && data.candidates && data.candidates[0];
   const parts = cand && cand.content && cand.content.parts;
@@ -2947,6 +2966,83 @@ async function geminiCall(body, keyOverride){
     throw new Error('빈 응답이 왔어요' + reason);
   }
   return text;
+}
+
+/* 이 키로 실제 쓸 수 있는 gemini-*-flash* 모델 목록 (ListModels) */
+async function aiListFlashModels(key){
+  const ctrl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+  const timer = ctrl ? setTimeout(() => { try{ ctrl.abort(); }catch(e){} }, 15000) : null;
+  try{
+    const res = await fetch(AI_ENDPOINT.replace(/\/$/, '') + '?pageSize=200&key=' + encodeURIComponent(key), {
+      method:'GET', signal: ctrl ? ctrl.signal : undefined
+    });
+    if (!res.ok) return [];
+    const data = await res.json();
+    const out = [];
+    (data && Array.isArray(data.models) ? data.models : []).forEach(m => {
+      const name = String((m && m.name) || '').replace(/^models\//, '');
+      if (!/^gemini-/.test(name) || !/flash/.test(name)) return;
+      if (/image|embed|tts|live|transcribe|audio|omni|nano/i.test(name)) return;
+      const methods = (m && m.supportedGenerationMethods) || [];
+      if (methods.length && methods.indexOf('generateContent') < 0) return;
+      out.push(name);
+    });
+    return out;
+  }catch(e){ return []; }
+  finally{ if (timer) clearTimeout(timer); }
+}
+
+function aiVersionRank(name){
+  const m = /^gemini-(\d+(?:\.\d+)?)/.exec(String(name || ''));
+  return m ? parseFloat(m[1]) : 0;
+}
+
+/* 우선순위: 앱 목록(AI_MODELS) 순서 → 없으면 버전 높은 순 */
+function aiPickFallback(available, failed){
+  const list = (available || []).filter(m => m && m !== failed);
+  if (!list.length) return '';
+  const known = AI_MODELS.filter(m => list.indexOf(m) >= 0);
+  if (known.length) return known[0];
+  return list.slice().sort((a, b) => aiVersionRank(b) - aiVersionRank(a))[0];
+}
+
+/* 404 폴백 성공 시: 설정·선택지·상태 표시를 새 모델로 맞춘다 */
+function aiSwitchModel(next, prev){
+  AI.lastSwitch = { from: prev, to: next };
+  let added = false;
+  if (AI_MODELS.indexOf(next) < 0){ AI_MODELS.push(next); added = true; }
+  if (store && store.settings) store.settings.aiModel = next;
+  saveStore();
+  const sel = $('#aiModelSel');
+  if (sel){
+    if (added){
+      const op = document.createElement('option');
+      op.value = next; op.textContent = next + ' (자동 발견)';
+      sel.appendChild(op);
+    }
+    sel.value = next;
+  }
+  aiSetStatus('ok', '🔄 ' + prev + ' 모델이 없어 ' + next + '(으)로 자동 전환했어요 — 다음부터 이 모델로 요청합니다');
+  toast('모델 자동 전환: ' + prev + ' → ' + next);
+}
+
+/* 404면 ListModels로 찾은 현행 모델에 1회 자동 재시도 (앞으로 모델이 또 바뀌어도 막히지 않게) */
+async function geminiCall(body, keyOverride){
+  const key = String(keyOverride || AI.key || '').trim();
+  if (!key) throw new Error('Gemini API 키가 없어요');
+  const used = aiModel();
+  AI.lastSwitch = null;
+  try{
+    return await geminiAttempt(used, body, key);
+  }catch(err){
+    if (!err || err.status !== 404) throw err;
+    const available = await aiListFlashModels(key);
+    const next = aiPickFallback(available, used);
+    if (!next) throw err;
+    const text = await geminiAttempt(next, body, key);
+    aiSwitchModel(next, used);
+    return text;
+  }
 }
 
 function aiPromptFor(seed){
@@ -3844,7 +3940,7 @@ function renderSettings(){
   const note = $('#storageNote');
   if (note){
     note.innerHTML = STORAGE_OK
-      ? '리스크관리 적응형 퀴즈 v2.1 · 2주차 유동성·금리·운영 추가 + 핵심 요약 탭<br>1주차 3과목은 자료 보존 · 설정에서 표시 on/off · 학습 기록과 API 키는 이 기기 브라우저에만 저장됩니다.'
+      ? '리스크관리 적응형 퀴즈 v2.2 · Gemini 3.5/3.8 모델 업데이트 + 핵심 요약 탭<br>1주차 3과목은 자료 보존 · 설정에서 표시 on/off · 학습 기록과 API 키는 이 기기 브라우저에만 저장됩니다.'
       : '⚠️ 이 브라우저에서는 기록 저장이 막혀 있어요.<br>앱은 그대로 쓸 수 있지만, 창을 닫으면 진도가 사라집니다.';
   }
   document.querySelectorAll('#themeSeg button').forEach(b => {
@@ -4021,6 +4117,7 @@ function bindEvents(){
         if (!data || typeof data !== 'object' || !data.progress) throw new Error('형식이 다릅니다');
         store.progress = data.progress;
         if (data.settings) store.settings = Object.assign({}, DEFAULT_SETTINGS, data.settings);
+        if (AI_MODELS.indexOf(store.settings.aiModel) < 0) store.settings.aiModel = AI_MODELS[0];
         if (data.stats) store.stats = data.stats;
         if (data.custom) store.custom = data.custom;
         saveStore(); applyCustom(); rebuildIndex(); applyTheme();
@@ -4127,7 +4224,8 @@ function bindEvents(){
     aiSetStatus('', 'Gemini에 연결해 보는 중… (' + aiModel() + ')');
     try{
       const info = await aiTestConnection(key);
-      aiSetStatus('ok', '✅ 연결 정상 · ' + aiModel() + ' · ' + info.ms + 'ms' + (typed && !AI.key ? ' · 저장을 누르면 보관됩니다' : ''));
+      const sw = AI.lastSwitch;
+      aiSetStatus('ok', '✅ 연결 정상 · ' + aiModel() + ' · ' + info.ms + 'ms' + (sw && sw.to === aiModel() ? ' · ' + sw.from + ' 404 → 자동 전환' : '') + (typed && !AI.key ? ' · 저장을 누르면 보관됩니다' : ''));
       toast('Gemini 연결 정상');
     }catch(err){
       const msg = (err && err.message) || '연결 실패';
