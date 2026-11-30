@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#2f6bff">
 <title>리스크관리 적응형 퀴즈 · 농협 리스크관리전문역 6기</title>
-<meta name="app-version" content="v2.3 · 과목별 AI 실전 변형 추가">
+<meta name="app-version" content="v2.4 · AI 변형 오답 복습 지원">
 <style>
   /* ============ 테마 변수 ============ */
   :root{
@@ -240,6 +240,13 @@
   .note-item .q{font-size:13px; font-weight:700; letter-spacing:-.3px; margin-top:6px; line-height:1.45;
     display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden;}
   .note-item .meta{font-size:11px; color:var(--sub); margin-top:4px;}
+  .note-item .pills{display:flex; gap:6px; align-items:center; flex-wrap:wrap;}
+  .note-item .ansline{font-size:11.5px; color:var(--sub); margin-top:6px; letter-spacing:-.2px;}
+  .note-item .ansline b{color:var(--ink); font-weight:700;}
+  .note-item .note-exp{margin-top:6px; font-size:11.5px; color:var(--sub);}
+  .note-item .note-exp summary{cursor:pointer; font-weight:700; color:var(--brand); letter-spacing:-.2px;}
+  .note-item .note-exp div{margin-top:6px; line-height:1.6; letter-spacing:-.2px;}
+  .note-item .note-exp .pt{margin-top:6px; color:var(--ink); font-weight:600;}
   .empty{padding:34px 16px; text-align:center; color:var(--sub); font-size:13px; line-height:1.7;}
 
   .set-group{padding:14px 15px; margin-bottom:10px;}
@@ -677,7 +684,7 @@
 
     <input type="file" id="fileRestore" accept="application/json,.json" style="display:none">
     <input type="file" id="fileQuestions" accept="application/json,.json" style="display:none">
-    <p class="footnote" id="storageNote">리스크관리 적응형 퀴즈 v2.3 · 과목별 AI 실전 변형 추가<br>학습 기록과 API 키는 이 기기 브라우저에만 저장됩니다.</p>
+    <p class="footnote" id="storageNote">리스크관리 적응형 퀴즈 v2.4 · AI 변형 오답 복습 지원<br>학습 기록과 API 키는 이 기기 브라우저에만 저장됩니다.</p>
   </section>
 
   <!-- ================= 사용법 ================= -->
@@ -695,7 +702,7 @@
       </p>
       <p style="font-size:13.5px; margin:0; line-height:1.7; letter-spacing:-.3px">
         <b>오답 집중 모드</b>는 틀렸거나 아직 마스터하지 못한 문제만 끝없이 돌립니다.
-        시험 전날 밤에 이걸 쓰면 됩니다.
+        시험 전날 밤에 이걸 쓰면 됩니다. <b>AI 변형 문제</b>도 틀리면 자동으로 저장되어 여기서 다시 풀 수 있어요.
       </p>
     </div>
     <div class="card set-group">
@@ -2897,7 +2904,8 @@ const AI_MODELS = ['gemini-3.5-flash-lite', 'gemini-3.8-flash', 'gemini-3.6-flas
 let aiModelMigrated = false;
 
 let store = {
-  v:1, settings: Object.assign({}, DEFAULT_SETTINGS), progress:{}, stats:{ answered:0, correct:0, today:'', todayCount:0 }
+  v:1, settings: Object.assign({}, DEFAULT_SETTINGS), progress:{}, stats:{ answered:0, correct:0, today:'', todayCount:0 },
+  aiBank:{}   /* AI 변형 오답 문항 영구 보관 (id → {id,s,c,t,p,q,o,a,e,k,createdAt}) */
 };
 
 function loadStore(){
@@ -2915,10 +2923,12 @@ function loadStore(){
         store.progress = s.progress || {};
         store.stats = Object.assign({ answered:0, correct:0, today:'', todayCount:0 }, s.stats || {});
         store.custom = s.custom || { subjects:[], questions:[] };
+        store.aiBank = (s.aiBank && typeof s.aiBank === 'object') ? s.aiBank : {};
       }
     }
   }catch(e){ console.warn('저장된 기록을 읽지 못했습니다', e); }
   if (!store.custom) store.custom = { subjects:[], questions:[] };
+  if (!store.aiBank || typeof store.aiBank !== 'object') store.aiBank = {};
   if (aiModelMigrated){ try{ saveStore(); }catch(e){} }
 }
 function saveStore(){
@@ -2966,7 +2976,7 @@ const AI_TIMEOUT_MS = 45000;
 const AI_ENDPOINT = 'https://generativelanguage.googleapis.com/v1beta/models/';
 
 const AI = { key:'', storageOk:true, busy:false, lastError:'', lastSwitch:null };
-const AI_INSTANCES = {};   /* 즉석 생성된 AI 문항 (id → instance). 학습 기록 집계에는 섞지 않음 */
+const AI_INSTANCES = {};   /* 즉석 생성된 AI 문항 (id → instance). store.aiBank에서 복원된 오답도 여기로 올라온다 */
 let aiSeq = 0;
 
 function loadAiKey(){
@@ -3249,6 +3259,68 @@ function aiNewInstance(v, seed){
   return v;
 }
 
+/* ===== 4-C. AI 변형 오답 영구 보관 (store.aiBank) =====
+   AI 변형은 매번 새 id('ai-…')로 만들어져 새로고침하면 사라진다. 틀린 순간 문항 자체를
+   store.aiBank에 남겨 두어 오답 노트·오답 집중 모드·과목별 복습에서 다시 풀 수 있게 한다.
+   · 마스터율 분모(정적 탑재 문항)는 그대로 두고, '오답 대기' 수에만 AI 오답을 더한다.
+   · 진행도는 일반 문항과 똑같이 store.progress[id]에 status/streak/w로 기록된다.
+   ======================================================================= */
+function saveAiToBank(inst){
+  if (!inst) return null;
+  const id = inst.baseId;
+  /* 정적 문항·계산 템플릿은 기존 진도에 기록되므로 aiBank 대상이 아니다 */
+  if (!id || BY_ID[id] || isTemplateId(id)) return null;
+  const rec = {
+    id: id,
+    s: inst.s || '',
+    c: inst.c || 'ai',
+    t: (inst.t === 'ox') ? 'ox' : 'mc',
+    p: inst.p || '',
+    q: String(inst.stem || ''),
+    o: (inst.opts || []).slice(),
+    a: Number(inst.ans),
+    e: String(inst.exp || ''),
+    k: String(inst.point || ''),
+    createdAt: Date.now()
+  };
+  if (!rec.q || rec.o.length < 2 || !isFinite(rec.a)) return null;
+  if (!store.aiBank || typeof store.aiBank !== 'object') store.aiBank = {};
+  store.aiBank[id] = rec;
+  AI_INSTANCES[id] = Object.assign({}, AI_INSTANCES[id] || {}, inst, { baseId:id, ai:true, banked:true });
+  return rec;
+}
+
+/* 저장된 AI 오답을 문항 객체로 되살려 즉석 생성 문항과 똑같이 쓰게 한다 */
+function hydrateAiBank(){
+  const bank = (store && store.aiBank && typeof store.aiBank === 'object') ? store.aiBank : {};
+  Object.keys(bank).forEach(id => {
+    const r = bank[id];
+    if (!r || !r.q) return;
+    AI_INSTANCES[id] = {
+      baseId:id, s:r.s || '', c:r.c || 'ai', t:(r.t === 'ox') ? 'ox' : 'mc', p:r.p || '',
+      stem:String(r.q), opts:(Array.isArray(r.o) ? r.o.slice() : []), ans:Number(r.a) || 0,
+      exp:r.e || '', point:r.k || '', ai:true, banked:true, createdAt:r.createdAt || 0
+    };
+  });
+}
+
+/* 아직 마스터하지 못한(=오답 대기) AI 변형 id 목록 */
+function aiOpenIds(){
+  const bank = (store && store.aiBank && typeof store.aiBank === 'object') ? store.aiBank : {};
+  const out = [];
+  Object.keys(bank).forEach(id => {
+    const r = bank[id];
+    if (!r || !r.q) return;
+    if (!isVisibleId(id)) return;
+    const p = store.progress ? store.progress[id] : null;
+    if (!p) { out.push(id); return; }
+    /* 연속 2번 정답(streak >= 2 → master)으로 졸업하면 오답 대기에서 빠진다 */
+    if (p.status === 'master' && (p.streak || 0) >= 2) return;
+    out.push(id);
+  });
+  return out;
+}
+
 /* ===== 5. 파생 데이터 ===== */
 let BY_ID = {};
 let ALL_IDS = [];
@@ -3282,10 +3354,13 @@ function isVisibleId(id){
 function visibleIds(){ return ALL_IDS.filter(isVisibleId); }
 function masteredCount(ids){ return ids.filter(id => prog(id).status === 'master').length; }
 function wrongIds(){
-  return ALL_IDS.filter(id => {
+  const ids = ALL_IDS.filter(id => {
     if (!isVisibleId(id)) return false;
     const p = prog(id); return p.w > 0 && p.status !== 'master';
   });
+  /* AI 변형 오답(store.aiBank)도 오답 대기·오답 노트에 함께 포함 */
+  aiOpenIds().forEach(id => { if (ids.indexOf(id) < 0) ids.push(id); });
+  return ids;
 }
 
 /* ===== 6. 세션 ===== */
@@ -3308,6 +3383,13 @@ function poolIds(){
   if (session.mode === 'calc') return TEMPLATES.filter(t => isVisibleId(t.id)).map(t => t.id);
   if (session.mode === 'single') return ALL_IDS.slice();
   let ids = session.subject ? idsOfSubject(session.subject) : visibleIds();
+  /* AI 변형 오답도 같은 풀에 넣어 다시 만난다 — 마스터율 분모(total)에는 넣지 않는다 */
+  if (session.mode === 'wrong' || session.mode === 'subject' || session.mode === 'mix'){
+    aiOpenIds().forEach(id => {
+      if (session.subject && subjectOf(id) !== session.subject) return;
+      if (ids.indexOf(id) < 0) ids.push(id);
+    });
+  }
   return ids;
 }
 
@@ -3324,11 +3406,17 @@ function pickFromPool(){
   };
   let cands = ids.filter(id => session.recent.slice(-2).indexOf(id) === -1);
   if (!cands.length) cands = ids;
-  const weighted = [];
-  cands.forEach(id => {
-    const w = weight(id);
-    if (w > 0){ const n = Math.max(1, Math.round(w * 2)); for (let i = 0; i < n; i++) weighted.push(id); }
-  });
+  const build = list => {
+    const weighted = [];
+    list.forEach(id => {
+      const w = weight(id);
+      if (w > 0){ const n = Math.max(1, Math.round(w * 2)); for (let i = 0; i < n; i++) weighted.push(id); }
+    });
+    return weighted;
+  };
+  let weighted = build(cands);
+  /* 오답 집중 모드에서 남은 오답이 하나뿐이면 직전 문제라도 계속 돌려 연속 2번 정답을 채운다 */
+  if (!weighted.length && cands !== ids) weighted = build(ids);
   if (!weighted.length) return null;
   return weighted[Math.floor(Math.random() * weighted.length)];
 }
@@ -3628,6 +3716,8 @@ function answer(choice){
   } else {
     p.streak = 0; p.w = (p.w || 0) + 1;
     p.status = 'wrong';
+    p.lastPick = choice; p.lastPickAt = Date.now();   /* 오답 노트 '내 답' 표시 */
+    if (inst.ai) saveAiToBank(inst);                   /* AI 변형 오답은 문항 자체를 영구 저장 */
     insertRetry(inst.baseId);
   }
   if (p.status === 'master' && beforeStatus !== 'master') session.mastered += 1;
@@ -3734,6 +3824,8 @@ function subjectStats(sid){
     else if (p.w > 0 || p.status === 'wrong') wrong += 1;
     if (!p.seen) fresh += 1;
   });
+  /* AI 변형 오답도 오답 대기 숫자에 더한다 (마스터·분모는 정적 문항 기준 유지) */
+  aiOpenIds().forEach(id => { if (subjectOf(id) === sid) wrong += 1; });
   return { total: ids.length, master: master, wrong: wrong, fresh: fresh,
     pct: ids.length ? Math.round(master / ids.length * 100) : 0 };
 }
@@ -4177,7 +4269,7 @@ function renderResult(){
   const box = $('#resultReview');
   if (wrongs.length){
     const rows = wrongs.slice(0, 6).map(h => {
-      const q = BY_ID[h.id] || AI_INSTANCES[h.id];
+      const q = BY_ID[h.id] || AI_INSTANCES[h.id] || ((store.aiBank && store.aiBank[h.id]) ? store.aiBank[h.id] : null);
       const full = q ? (q.q || q.stem || '').split('\n')[0] : h.id; const label = full.length > 46 ? full.slice(0, 46) + '…' : full;
       return '<div class="review-item"><span>✕</span><span><b>' + escapeHtml(label) + '</b></span></div>';
     }).join('');
@@ -4209,17 +4301,32 @@ function renderNote(){
     head.textContent = s.name + ' · ' + sub.length + '문항';
     list.appendChild(head);
     sub.forEach(id => {
-      const q = BY_ID[id];
+      const q = BY_ID[id] || ((store.aiBank && store.aiBank[id]) ? store.aiBank[id] : null);
       if (!q) return;
+      const isAi = !BY_ID[id];
       const p = prog(id);
+      const lastPick = (typeof p.lastPick === 'number') ? p.lastPick : -1;
+      const opts = Array.isArray(q.o) ? q.o : [];
+      const pickTxt = (lastPick >= 0 && opts[lastPick] !== undefined)
+        ? (q.t === 'ox' ? opts[lastPick] : '(' + (lastPick + 1) + ') ' + opts[lastPick]) : '';
+      const ansTxt = (opts[q.a] !== undefined)
+        ? (q.t === 'ox' ? opts[q.a] : '(' + (q.a + 1) + ') ' + opts[q.a]) : '';
       const item = document.createElement('div');
       item.className = 'note-item';
       item.innerHTML =
         '<div class="row"><span class="pill ' + p.status + '">' + STATUS_LABEL[p.status] + '</span>' +
-        '<span class="pill gray">' + (TYPE_LABEL[q.t] || '') + '</span></div>' +
+        '<span class="pills"><span class="pill gray">' + (TYPE_LABEL[q.t] || '') + '</span>' +
+        (isAi ? '<span class="pill ai">🤖 AI 변형</span>' : '') + '</span></div>' +
         '<div class="q">' + escapeHtml((q.q || '').replace(/\n/g, ' ')) + '</div>' +
+        (pickTxt ? '<div class="ansline"><b>내 답</b> ' + escapeHtml(pickTxt) + ' · <b>정답</b> ' + escapeHtml(ansTxt) + '</div>'
+                 : (ansTxt ? '<div class="ansline"><b>정답</b> ' + escapeHtml(ansTxt) + '</div>' : '')) +
+        ((q.e || q.k) ? '<details class="note-exp"><summary>해설 · 교재 포인트</summary><div>' +
+          (q.e ? escapeHtml(q.e) : '') +
+          (q.k ? '<div class="pt">📌 ' + escapeHtml(q.k) + '</div>' : '') + '</div></details>' : '') +
         '<div class="meta">' + (q.p ? escapeHtml(q.p) + ' · ' : '') + '틀린 횟수 ' + p.w + '회 · ' + p.seen + '번 도전' +
         (p.status === 'once' ? ' · 한 번 더 맞히면 마스터' : '') + '</div>';
+      const dt = item.querySelector('details');
+      if (dt) dt.addEventListener('click', e => e.stopPropagation());
       item.addEventListener('click', () => {
         session = { mode:'single', subject:null, target:1, queue:[{ id:id, after:0 }], recent:[], count:0, correct:0, mastered:0,
           answered:false, instance:null, history:[], finished:false };
@@ -4234,7 +4341,7 @@ function renderSettings(){
   const note = $('#storageNote');
   if (note){
     note.innerHTML = STORAGE_OK
-      ? '리스크관리 적응형 퀴즈 v2.3 · 과목별 AI 실전 변형 추가<br>1주차 3과목은 자료 보존 · 설정에서 표시 on/off · 학습 기록과 API 키는 이 기기 브라우저에만 저장됩니다.'
+      ? '리스크관리 적응형 퀴즈 v2.4 · AI 변형 오답 복습 지원<br>1주차 3과목은 자료 보존 · 설정에서 표시 on/off · 학습 기록과 API 키는 이 기기 브라우저에만 저장됩니다.'
       : '⚠️ 이 브라우저에서는 기록 저장이 막혀 있어요.<br>앱은 그대로 쓸 수 있지만, 창을 닫으면 진도가 사라집니다.';
   }
   document.querySelectorAll('#themeSeg button').forEach(b => {
@@ -4273,11 +4380,22 @@ function resetSubjectProgress(sid){
   Object.keys(store.progress).forEach(k => {
     if (subjectOf(k) === sid){ delete store.progress[k]; n += 1; }
   });
+  /* 그 과목의 AI 변형 오답(aiBank)도 함께 정리 */
+  let aiN = 0;
+  Object.keys(store.aiBank || {}).forEach(k => {
+    const r = store.aiBank[k];
+    if ((r && r.s === sid) || subjectOf(k) === sid){
+      delete store.aiBank[k];
+      if (AI_INSTANCES[k]) delete AI_INSTANCES[k];
+      if (store.progress[k]) delete store.progress[k];
+      aiN += 1;
+    }
+  });
   saveStore();
   renderHome();
   renderSettings();
   if (currentSubject && document.getElementById('screen-subject').classList.contains('active')) renderSubject();
-  toast('「' + name + '」 진도 ' + n + '문항을 초기화했어요');
+  toast('「' + name + '」 진도 ' + n + '문항' + (aiN ? ' · AI 변형 오답 ' + aiN + '문항' : '') + '을 초기화했어요');
 }
 
 function renderAiSettings(){
@@ -4446,7 +4564,7 @@ function bindEvents(){
   $('#backupBtn').addEventListener('click', () => {
     /* 보안: API 키는 store 밖(전용 localStorage 키)에 있으므로 이 payload에 절대 들어가지 않음 */
     const payload = { app:'리스크관리 적응형 퀴즈', v:1, exportedAt:new Date().toISOString(),
-      settings:store.settings, progress:store.progress, stats:store.stats, custom:store.custom };
+      settings:store.settings, progress:store.progress, stats:store.stats, custom:store.custom, aiBank:store.aiBank };
     download('리스크관리_적응형퀴즈_기록_' + todayKey() + '.json', JSON.stringify(payload, null, 2));
     toast('기록을 내보냈습니다');
   });
@@ -4464,7 +4582,8 @@ function bindEvents(){
         if (AI_MODELS.indexOf(store.settings.aiModel) < 0) store.settings.aiModel = AI_MODELS[0];
         if (data.stats) store.stats = data.stats;
         if (data.custom) store.custom = data.custom;
-        saveStore(); applyCustom(); rebuildIndex(); applyTheme();
+        if (data.aiBank && typeof data.aiBank === 'object') store.aiBank = data.aiBank;
+        saveStore(); applyCustom(); rebuildIndex(); hydrateAiBank(); applyTheme();
         renderHome(); renderSettings();
         toast('기록을 복원했습니다');
       }catch(err){ toast('복원 실패: ' + err.message); }
@@ -4476,6 +4595,8 @@ function bindEvents(){
   $('#resetBtn').addEventListener('click', () => {
     if (!confirm('학습 기록(진도·오답·마스터)을 모두 지울까요? 되돌릴 수 없습니다.')) return;
     store.progress = {};
+    store.aiBank = {};
+    Object.keys(AI_INSTANCES).forEach(k => { delete AI_INSTANCES[k]; });
     store.stats = { answered:0, correct:0, today:'', todayCount:0 };
     store.settings = Object.assign({}, DEFAULT_SETTINGS);
     saveStore(); applyTheme(); renderHome(); renderSettings();
@@ -4599,6 +4720,7 @@ loadStore();
 loadAiKey();
 applyCustom();
 rebuildIndex();
+hydrateAiBank();
 applyTheme();
 bindEvents();
 renderHome();
@@ -4613,6 +4735,7 @@ window.__quiz = {
   prog, wrongIds, masteredCount, saveStore, applyTheme,
   showScreen, renderHome, renderQuiz, renderSettings,
   AI_INSTANCES, aiModel, aiKeyPresent, aiGenerateVariant, aiVariantFromFeedback,
+  aiOpenIds, saveAiToBank, hydrateAiBank,
   aiNormalize, aiParseJson, aiBody, aiPromptFor, aiErrorText, aiTestConnection,
   startAiSession, serveNextAi, aiRetrySeed, aiFallbackNow, gotoAiKeySettings, aiSeedPool,
   setTheme(t){ store.settings.theme = t; applyTheme(); },
