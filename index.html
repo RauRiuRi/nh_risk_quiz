@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#2f6bff">
 <title>리스크관리 적응형 퀴즈 · 농협 리스크관리전문역 6기</title>
-<meta name="app-version" content="v2.7 · 농축협 외부운용의 이해 과목 추가 · 운용한도·채권·자격요건 요약">
+<meta name="app-version" content="v2.8 · ALM 시뮬레이션 성격·일관성(족보 4번) 추가 · 문제 제외 기능">
 <style>
   /* ============ 테마 변수 ============ */
   :root{
@@ -215,6 +215,25 @@
     font-size:12.5px; color:var(--brand); font-weight:700; letter-spacing:-.2px;}
   .quiz-actions{display:grid; gap:8px; margin-top:12px;}
   .quiz-actions .row{display:grid; grid-template-columns:1fr 1fr; gap:8px;}
+  /* 🚫 이 문제 제외 */
+  .qexcl-row{display:flex; justify-content:center; margin-top:14px;}
+  .qexcl-btn{min-height:40px; padding:8px 15px; border-radius:11px; border:1px solid var(--line);
+    background:transparent; color:var(--sub); font-family:inherit; font-size:12.5px; font-weight:700;
+    letter-spacing:-.2px; cursor:pointer;}
+  .qexcl-btn:active{background:var(--bg2);}
+  .exclwrap{margin-top:16px;}
+  .exclacc{background:var(--card); border:1px solid var(--line); border-radius:14px; box-shadow:var(--shadow-sm); overflow:hidden;}
+  .exclacc>summary{list-style:none; cursor:pointer; display:flex; align-items:center; justify-content:space-between;
+    gap:8px; padding:13px 14px; font-size:13.5px; font-weight:700; letter-spacing:-.3px;}
+  .exclacc>summary::-webkit-details-marker{display:none;}
+  .exclacc>summary .cv{color:var(--sub); font-size:12px; transition:transform .15s ease;}
+  .exclacc[open]>summary .cv{transform:rotate(180deg);}
+  .excllist{display:grid; gap:8px; padding:0 12px;}
+  .exclitem{display:flex; align-items:center; gap:10px; padding:10px 11px; border-radius:11px; background:var(--bg2);}
+  .exclitem .q{flex:1; min-width:0; font-size:12.5px; line-height:1.45; letter-spacing:-.2px;}
+  .exclitem .btn.small{flex:none; width:auto; min-height:36px; padding:6px 12px; font-size:12.5px;}
+  .exclfoot{padding:10px 12px 12px;}
+  .exclfoot .btn.small{display:inline-flex; width:auto; min-height:38px; padding:8px 14px; font-size:12.5px;}
 
   /* ============ 결과 ============ */
   .result-wrap{padding:26px 0 0; text-align:center;}
@@ -468,6 +487,8 @@
       </button>
     </div>
 
+    <div id="subjExclWrap" class="exclwrap" hidden></div>
+
     <div class="actions" style="margin-top:16px">
       <button class="btn ghost" id="subjReset" type="button" style="color:var(--bad)">🔄 이 과목 진도 초기화</button>
     </div>
@@ -495,6 +516,9 @@
       <div id="qOptions"></div>
       <div id="qFeedback" aria-live="polite"></div>
       <div class="quiz-actions" id="qActions"></div>
+      <div class="qexcl-row" id="qExclRow" hidden>
+        <button class="qexcl-btn" id="qExcludeBtn" type="button">🚫 이 문제 제외</button>
+      </div>
     </div>
 
     <p class="footnote" id="quizFoot">정답률 0% · 마스터 0%</p>
@@ -684,7 +708,7 @@
 
     <input type="file" id="fileRestore" accept="application/json,.json" style="display:none">
     <input type="file" id="fileQuestions" accept="application/json,.json" style="display:none">
-    <p class="footnote" id="storageNote">리스크관리 적응형 퀴즈 v2.7 · 농축협 외부운용의 이해 과목 추가 · 운용한도·채권·자격요건 요약<br>학습 기록과 API 키는 이 기기 브라우저에만 저장됩니다.</p>
+    <p class="footnote" id="storageNote">리스크관리 적응형 퀴즈 v2.8 · ALM 시뮬레이션 성격·일관성(족보 4번) 추가 · 문제 제외 기능<br>학습 기록과 API 키는 이 기기 브라우저에만 저장됩니다.</p>
   </section>
 
   <!-- ================= 사용법 ================= -->
@@ -777,7 +801,7 @@ const SUBJECTS = [
   { id:'s8', week:2, name:'바젤과 리스크관리', short:'바젤', tag:'5점', ready:true,
     note:'선다 2 + 진위 1 · 교재 p.24~42 (핵심요약 5장 · 40문항 탑재)' },
   { id:'s9', week:2, name:'ALM 시뮬레이션', short:'ALM', tag:'5점', ready:true,
-    note:'선다 2 + 진위 1 · 교재 「ALM의 이해」 p.3·10·13 (핵심요약 4장 · 30문항 탑재)' },
+    note:'선다 2 + 진위 1 · 교재 「ALM의 이해」 p.3·10·13 + 족보 4 (핵심요약 5장 · 34문항 탑재)' },
   { id:'s10', week:2, name:'농축협 외부운용의 이해', short:'외부운용', tag:'5점', ready:true,
     note:'선다 2 + 진위 1 · 교재 사진 9장 (핵심요약 6장 · 47문항 탑재)' },
   { id:'s11', week:2, name:'특별회계 리스크관리의 이해', short:'특별회계', tag:'5점', ready:false,
@@ -2893,6 +2917,37 @@ const QUESTIONS = [
     e:'유동자산 = 상환준비금 30 + (정기예치금 100 − 담보 대출잔액 10) + 3개월 이내 대출금 60 = 180억 원(고정이하 20억은 제외). 유동부채 = 저축성예금 120 + 요구불예금 400 × 30%(=120) = 240억 원. 180 ÷ 240 × 100 = 75.0%입니다.',
     k:'p.13 ★ · 유동자산(고정이하 제외·담보대출 차감) ÷ 유동부채(요구불 30%) × 100' },
 
+  /* ===== 시뮬레이션의 성격 · 일관성 원칙 (동기 족보 4번) ===== */
+  { id:'s9-30', s:'s9', c:'sim-nature', t:'mc', p:'족보 4',
+    q:'시뮬레이션의 성격에 대한 설명으로 가장 옳은 것은?',
+    o:['임의의 가정(주관적인 과정)을 바탕으로 하며, 미래 특정 시점에 있어서 상대성을 가진다.',
+       '실제 데이터만으로 미래를 절대적·객관적으로 예측하는 과정이다.',
+       '과거 특정 시점의 실적을 확정적으로 재현하는 과정이다.',
+       '모든 조합이 동일한 가정을 적용하므로 결과가 항상 같게 나온다.'],
+    a:0,
+    e:'시뮬레이션은 임의의 가정, 즉 주관적인 과정을 바탕으로 하고, 미래 특정 시점에 있어서 상대성을 가집니다. 절대적·객관적 미래 예측이 아니며, 가정이 달라지면 결과도 달라집니다.',
+    k:'족보 4 ★ · 임의의 가정(주관적 과정) + 미래 특정 시점의 상대성' },
+
+  { id:'s9-31', s:'s9', c:'sim-nature', t:'ox', p:'족보 4',
+    q:'시뮬레이션은 임의의 가정을 바탕으로 한 주관적인 과정이며, 미래 특정 시점에 있어서 상대성을 가진다.', o:['O','X'], a:0,
+    e:'맞습니다. “임의의 가정 → 주관적인 과정”, “미래 특정 시점에 있어서 상대성”이 시뮬레이션의 성격을 요약한 문장입니다.',
+    k:'족보 4 ★ · 주관적 과정 · 상대성 (O)' },
+
+  { id:'s9-32', s:'s9', c:'sim-consistency', t:'mc', p:'족보 4',
+    q:'시뮬레이션에서 시장금리가 상승한다고 가정해 놓고, 대출금리는 인하하고 예금금리는 인상하는 방향으로 가정을 설정하였다. 이에 대한 설명으로 옳은 것은?',
+    o:['가정 간에 일관성이 깨진 것으로, 시뮬레이션 시 유의사항을 위반한 것이다.',
+       '순이자손익을 극대화하기 위한 정상적인 가정 설정이다.',
+       '금리 상승 가정과는 무관하므로 결과에 영향이 없다.',
+       '대출금리와 예금금리는 서로 반대 방향으로 움직이는 것이 원칙이다.'],
+    a:0,
+    e:'시뮬레이션을 할 때에는 가정 간에 일관성을 가져야 합니다. 시장금리 상승을 가정했다면 대출금리·예금금리도 같은 방향으로 움직여야 하며, 대출금리는 내리고 예금금리는 올리는 것은 서로 모순되는 가정입니다.',
+    k:'족보 4 ★ · 가정 간 일관성 — 금리 상승 가정에 대출 인하·예금 인상(X)' },
+
+  { id:'s9-33', s:'s9', c:'sim-consistency', t:'ox', p:'족보 4',
+    q:'시뮬레이션에서 시장금리 상승을 가정했다면, 대출금리는 내리고 예금금리는 올리는 방향으로 가정을 설정하는 것이 일관성 있는 방법이다.', o:['O','X'], a:1,
+    e:'틀렸습니다. 시장금리 상승을 가정해 놓고 대출금리는 내리고 예금금리는 올리는 것은 가정끼리 모순되는 설정입니다. 시뮬레이션에서는 가정 간 일관성을 유지해야 합니다.',
+    k:'족보 4 ★ · 금리 상승 가정 → 대출 인하·예금 인상은 모순(X)' },
+
   /* ---------- s10 농축협 외부운용의 이해 (2주차 · 교재 사진 9장 + 강의 녹음 198초) ---------- */
   { id:'s10-01', s:'s10', c:'ext-fund-def', t:'mc', p:'I-1',
     q:'업무상 여유자금의 중앙회 예치에 대한 설명으로 옳은 것은?',
@@ -3953,7 +4008,8 @@ const SUMMARIES = {
         <p><b>① 유동성비율 산출기준 (p.13)</b><br>잔존만기 <b>3개월 이내</b> 인정 · <b>대출금·유가증권은 고정이하 제외</b> · <b>요구불예금은 직전 1년간 평잔의 30%</b><br>중앙회 정기예치금은 <b>100% 인정</b>(단, 담보 대출잔액 제외)</p>
         <p><b>② 유동성 규제 (p.10)</b><br>원칙 <b>100% 이상</b> · 단 <b>자산총액 1,000억원 미만 농축협은 90% 이상</b><br><b>2026년 2월</b>부터 중앙회 만기 예치금의 <b>잔존만기 3개월 초과분 포함</b></p>
         <p><b>③ ALM 정의·대상 리스크 (p.3)</b><br>리스크 <b>6가지</b> 중 ALM이 다루는 것은 <b>금리리스크 · 유동성리스크 2가지</b>뿐</p>
-        <div class="box tip"><b>한 줄</b> · 시뮬레이션은 접어 두고 <b>3개월 · 고정이하 제외 · 요구불 30%</b>, <b>100%와 90%</b>, <b>6가지 중 2가지</b>만 확실히 잡으면 됩니다.</div>` }
+        <div class="box tip"><b>한 줄</b> · 시뮬레이션은 접어 두고 <b>3개월 · 고정이하 제외 · 요구불 30%</b>, <b>100%와 90%</b>, <b>6가지 중 2가지</b>만 확실히 잡으면 됩니다.</div>
+        <p class="small">＋ 동기 <b>족보 4번</b>으로 올라온 <b>「시뮬레이션의 성격 · 일관성」</b>은 <b>4장</b>에 따로 정리했습니다. 실습 계산은 빠졌지만 이 개념은 한 줄로 물어볼 수 있으니 눈에 익혀 두세요.</p>` }
     ]},
 
     { t:'1. ALM의 정의와 목표 (p.3)', s:[
@@ -4033,6 +4089,25 @@ const SUMMARIES = {
         <tr><td>③ 요구불예금</td><td><b>직전 1년간 평잔의 30%</b></td></tr></table>
         <div class="box ok"><b>업무에서도 그대로</b> · 강의: “실제로 업무를 수행하시는데 있어서 정말 필수적으로 숙지하셔야 되는 내용”</div>
         <div class="box tip"><b>암기</b> · <b>3개월 · 고정이하 제외 · 30%</b> 세 단어만 남기면 됩니다.</div>` }
+    ]},
+
+    { t:'4. 시뮬레이션의 성격·일관성 (족보 4번)', s:[
+      { t:'4-1. 시뮬레이션은 ‘임의의 가정’ 위의 주관적 과정', h:`
+        <p><b>시뮬레이션의 성격</b> · <b>임의의 가정</b>, 즉 <b>주관적인 과정</b>을 바탕으로 하며, <b>미래 특정 시점</b>에 있어서 <b>상대성</b>을 가집니다.</p>
+        <table data-cols="2"><tr><th>구분</th><th>내용</th></tr>
+        <tr><td>바탕</td><td><b>임의의 가정</b>(전제) → <b>주관적인 과정</b></td></tr>
+        <tr><td>시점</td><td><b>미래 특정 시점</b>의 결과</td></tr>
+        <tr><td>성격</td><td><b>상대성</b>을 가짐 — <b>절대적·객관적 미래 예측이 아님</b></td></tr></table>
+        <div class="box warn"><b>함정</b> · “실제 데이터만으로 미래를 <b>절대적·객관적으로 예측</b>한다” <b>(X)</b> — 가정이 달라지면 결과도 달라집니다.</div>
+        <div class="box info"><b>강의</b> · “시뮬레이션 가정에는 <b>임의의 전제</b>가 딸려 있습니다.” (앞의 NII·NPV 시뮬레이션과 이어지는 부분)</div>` },
+
+      { t:'4-2. 시뮬레이션 시 유의사항 — 가정 간 일관성', h:`
+        <p>시뮬레이션을 할 때에는 <b>가정 간에 일관성</b>을 가져야 합니다.</p>
+        <table><tr><th style="width:58%">시장금리 <b>상승</b> 가정 시</th><th>판정</th></tr>
+        <tr><td>대출금리·예금금리 <b>모두 상승</b></td><td><b>O</b> — 일관성 유지</td></tr>
+        <tr><td>대출금리 <b>인하</b> · 예금금리 <b>인상</b></td><td><b>X</b> — 서로 <b>모순</b></td></tr></table>
+        <p>· 금리 상승 가정에서 대출금리를 내리면 <b>같은 시나리오 안에서 서로 반대 방향</b>이 되어, 순이자손익·NPV 같은 결과를 해석할 수 없게 됩니다.</p>
+        <div class="box tip"><b>한 줄</b> · <b>임의의 가정 → 주관적 과정 → 상대적 결과</b>, 그래서 <b>가정끼리 모순되지 않게(일관성)</b></div>` }
     ]}
   ],
 
@@ -4198,7 +4273,8 @@ let aiModelMigrated = false;
 
 let store = {
   v:1, settings: Object.assign({}, DEFAULT_SETTINGS), progress:{}, stats:{ answered:0, correct:0, today:'', todayCount:0 },
-  aiBank:{}   /* AI 변형 오답 문항 영구 보관 (id → {id,s,c,t,p,q,o,a,e,k,createdAt}) */
+  aiBank:{},   /* AI 변형 오답 문항 영구 보관 (id → {id,s,c,t,p,q,o,a,e,k,createdAt}) */
+  excluded:{}  /* 🚫 이 문제 제외 — 제외한 문항 id → 제외 시각. 출제·마스터 분모에서 빠진다 */
 };
 
 function loadStore(){
@@ -4217,11 +4293,13 @@ function loadStore(){
         store.stats = Object.assign({ answered:0, correct:0, today:'', todayCount:0 }, s.stats || {});
         store.custom = s.custom || { subjects:[], questions:[] };
         store.aiBank = (s.aiBank && typeof s.aiBank === 'object') ? s.aiBank : {};
+        store.excluded = (s.excluded && typeof s.excluded === 'object') ? s.excluded : {};
       }
     }
   }catch(e){ console.warn('저장된 기록을 읽지 못했습니다', e); }
   if (!store.custom) store.custom = { subjects:[], questions:[] };
   if (!store.aiBank || typeof store.aiBank !== 'object') store.aiBank = {};
+  if (!store.excluded || typeof store.excluded !== 'object') store.excluded = {};
   if (aiModelMigrated){ try{ saveStore(); }catch(e){} }
 }
 function saveStore(){
@@ -4646,9 +4724,49 @@ function isVisibleId(id){
 }
 function visibleIds(){ return ALL_IDS.filter(isVisibleId); }
 function masteredCount(ids){ return ids.filter(id => prog(id).status === 'master').length; }
+
+/* ===== 5-C. 🚫 이 문제 제외 — 출제·오답 큐·마스터 분모에서 뺀다 (기록은 남겨 두고 복구 가능) ===== */
+function isExcluded(id){ return !!(store.excluded && store.excluded[id]); }
+function activeIds(ids){ return ids.filter(id => !isExcluded(id)); }
+function excludedCount(ids){ return ids.filter(isExcluded).length; }
+function excludeQuestion(id){
+  if (!id) return false;
+  if (!store.excluded || typeof store.excluded !== 'object') store.excluded = {};
+  store.excluded[id] = Date.now();
+  saveStore();
+  return true;
+}
+function restoreQuestion(id){
+  if (store.excluded && store.excluded[id]){
+    const ts = store.excluded[id];
+    delete store.excluded[id];
+    saveStore();
+    return ts;
+  }
+  return 0;
+}
+function restoreAllExcluded(sid){
+  const ids = sid ? idsOfSubject(sid) : ALL_IDS;
+  let n = 0;
+  ids.forEach(id => { if (store.excluded && store.excluded[id]){ delete store.excluded[id]; n += 1; } });
+  if (n) saveStore();
+  return n;
+}
+/* 제외 목록에 보여 줄 한 줄 제목 (계산 템플릿은 문장이 없으니 따로 표기) */
+function questionLabel(id, max){
+  const q = BY_ID[id];
+  const inst = AI_INSTANCES[id];
+  let text = '';
+  if (q && q.q) text = q.q;
+  else if (inst && inst.stem) text = inst.stem;
+  else if (q && q.gen) text = '계산 문제 — 숫자가 매번 새로 생성됩니다' + (q.p ? ' (' + q.p + ')' : '');
+  else text = id;
+  text = String(text).split('\n')[0];
+  return (max && text.length > max) ? text.slice(0, max - 1) + '…' : text;
+}
 function wrongIds(){
   const ids = ALL_IDS.filter(id => {
-    if (!isVisibleId(id)) return false;
+    if (!isVisibleId(id) || isExcluded(id)) return false;
     const p = prog(id); return p.w > 0 && p.status !== 'master';
   });
   /* AI 변형 오답(store.aiBank)도 오답 대기·오답 노트에 함께 포함 */
@@ -4673,9 +4791,9 @@ function startSession(mode, subject){
 
 function poolIds(){
   if (!session) return [];
-  if (session.mode === 'calc') return TEMPLATES.filter(t => isVisibleId(t.id)).map(t => t.id);
+  if (session.mode === 'calc') return TEMPLATES.filter(t => isVisibleId(t.id) && !isExcluded(t.id)).map(t => t.id);
   if (session.mode === 'single') return ALL_IDS.slice();
-  let ids = session.subject ? idsOfSubject(session.subject) : visibleIds();
+  let ids = activeIds(session.subject ? idsOfSubject(session.subject) : visibleIds());
   /* AI 변형 오답도 같은 풀에 넣어 다시 만난다 — 마스터율 분모(total)에는 넣지 않는다 */
   if (session.mode === 'wrong' || session.mode === 'subject' || session.mode === 'mix'){
     aiOpenIds().forEach(id => {
@@ -4683,7 +4801,7 @@ function poolIds(){
       if (ids.indexOf(id) < 0) ids.push(id);
     });
   }
-  return ids;
+  return ids.filter(id => !isExcluded(id));
 }
 
 function pickFromPool(){
@@ -5061,6 +5179,30 @@ function insertRetry(id){
   session.queue.push({ id: id, after: after });
 }
 
+/* 🚫 이 문제 제외 — 확인창 없이 바로 저장하고, 세션·오답 큐에서 빼고 다음 문제로 넘어간다.
+   제외한 문항은 출제·오답 노트·마스터 분모에서 빠지고, 과목 허브에서 언제든 복구할 수 있다. */
+function excludeCurrentQuestion(){
+  if (!session || !session.instance) return;
+  const inst = session.instance;
+  if (session.mode === 'ai' || inst.ai) return;
+  const id = inst.baseId;
+  if (!id) return;
+  if (isExcluded(id)){ toast('이미 제외된 문제예요 — 과목 화면에서 복구할 수 있어요'); return; }
+  excludeQuestion(id);
+  /* 현재 세션의 오답 재출제 큐에서도 즉시 제거 */
+  session.queue = session.queue.filter(e => {
+    const cand = (typeof e === 'object' && e) ? e.id : e;
+    return cand !== id;
+  });
+  if (session.mode === 'single'){
+    toast('🚫 제외했어요 (과목 화면에서 복구 가능)');
+    goHome();
+    return;
+  }
+  toast('🚫 제외했어요 (과목 화면에서 복구 가능)');
+  serveNext();
+}
+
 function todayKey(){
   const d = new Date();
   return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
@@ -5132,7 +5274,8 @@ function showScreen(name, opts){
 
 /* ===== 7-A. 과목 상세(허브) 화면 ===== */
 function subjectStats(sid){
-  const ids = idsOfSubject(sid);
+  const allIds = idsOfSubject(sid);
+  const ids = activeIds(allIds);          /* 🚫 제외한 문항은 마스터 분모·진행률에서 빠진다 */
   let master = 0, wrong = 0, fresh = 0;
   ids.forEach(id => {
     /* 읽기만 한다 — 기록이 없는 문항을 조회한다고 저장소에 빈 진도가 생기면 안 됨 */
@@ -5145,6 +5288,7 @@ function subjectStats(sid){
   /* AI 변형 오답도 오답 대기 숫자에 더한다 (마스터·분모는 정적 문항 기준 유지) */
   aiOpenIds().forEach(id => { if (subjectOf(id) === sid) wrong += 1; });
   return { total: ids.length, master: master, wrong: wrong, fresh: fresh,
+    excluded: allIds.length - ids.length,
     pct: ids.length ? Math.round(master / ids.length * 100) : 0 };
 }
 function openSubject(sid){
@@ -5171,7 +5315,8 @@ function renderSubject(){
   setText('#subjName', s.name);
   setText('#subjTag', s.tag || '');
   setText('#subjPct', st.pct + '%');
-  setText('#subjMeta', st.total + '문항 · 마스터 ' + st.master + ' / ' + st.total + ' (' + st.pct + '%)');
+  setText('#subjMeta', st.total + '문항 · 마스터 ' + st.master + ' / ' + st.total + ' (' + st.pct + '%)'
+    + (st.excluded ? ' · ' + st.excluded + '문항 제외됨' : ''));
   setText('#subjStatMaster', String(st.master));
   setText('#subjStatWrong', String(st.wrong));
   setText('#subjStatNew', String(st.fresh));
@@ -5186,6 +5331,40 @@ function renderSubject(){
   setText('#subjAiHint', aiKeyPresent()
     ? 'Gemini ' + aiModel() + '가 매 문제 새 변형을 만듭니다'
     : '먼저 Gemini API 키 등록 필요 — 누르면 설정으로 이동');
+  renderSubjectExcluded(s.id);
+}
+
+/* 과목 허브의 🚫 제외된 문제 목록 — 제외가 1개 이상일 때만 보인다 */
+function renderSubjectExcluded(sid){
+  const wrap = $('#subjExclWrap');
+  if (!wrap) return;
+  const ex = idsOfSubject(sid).filter(isExcluded);
+  if (!ex.length){ wrap.hidden = true; wrap.innerHTML = ''; return; }
+  wrap.hidden = false;
+  wrap.innerHTML =
+    '<details class="exclacc" id="exclAcc"><summary>🚫 제외된 문제 ' + ex.length + '개 · 복구<span class="cv">▾</span></summary>' +
+      '<div class="excllist">' + ex.map(id => {
+        const q = BY_ID[id];
+        const type = (q && TYPE_LABEL[q.t]) || (isTemplateId(id) ? '계산' : '문제');
+        return '<div class="exclitem"><div class="q"><span class="pill gray">' + escapeHtml(type) + '</span> ' +
+          escapeHtml(questionLabel(id, 70)) + '</div>' +
+          '<button class="btn small" type="button" data-restore="' + escapeHtml(id) + '">복구</button></div>';
+      }).join('') + '</div>' +
+      '<div class="exclfoot"><button class="btn small ghost" type="button" id="exclRestoreAll">🔄 전체 복구 (' + ex.length + ')</button></div>' +
+    '</details>';
+  wrap.querySelectorAll('[data-restore]').forEach(b => {
+    b.addEventListener('click', () => {
+      restoreQuestion(b.getAttribute('data-restore'));
+      toast('복구했어요');
+      renderSubject();
+    });
+  });
+  const all = $('#exclRestoreAll');
+  if (all) all.addEventListener('click', () => {
+    const n = restoreAllExcluded(sid);
+    toast('🚫 제외 ' + n + '문항을 모두 복구했어요');
+    renderSubject();
+  });
 }
 
 /* ===== 7-B. 핵심 요약 탭 ===== */
@@ -5248,12 +5427,14 @@ function renderSummary(){
 }
 
 function renderHome(){
-  const vis = visibleIds();
+  const allVis = visibleIds();
+  const vis = activeIds(allVis);            /* 🚫 제외한 문항은 분모에서 뺀다 */
   const total = vis.length;
   const mastered = masteredCount(vis);
+  const exN = allVis.length - total;
   const pct = total ? Math.round(mastered / total * 100) : 0;
   $('#masterPct').textContent = pct + '%';
-  $('#masterLine').textContent = '마스터 ' + mastered + ' / ' + total + ' 문항';
+  $('#masterLine').textContent = '마스터 ' + mastered + ' / ' + total + ' 문항' + (exN ? ' · ' + exN + '문항 제외됨' : '');
   $('#statTotal').textContent = total;
   $('#statWrong').textContent = wrongIds().length;
   const today = todayKey();
@@ -5297,7 +5478,7 @@ function renderHome(){
   list.innerHTML = '';
   visibleSubjects().forEach(s => {
     const st = subjectStats(s.id);
-    const ids = idsOfSubject(s.id);
+    const ids = activeIds(idsOfSubject(s.id));
     const m = st.master;
     const pctS = st.pct;
     const usable = s.ready || ids.length > 0;
@@ -5308,7 +5489,7 @@ function renderHome(){
     el.innerHTML =
       '<div class="subject-top"><div>' +
         '<div class="subject-name">' + escapeHtml(s.name) + (usable ? '' : ' 🔒') + '</div>' +
-        '<div class="subject-meta">' + (usable ? (ids.length + '문항 · 마스터 ' + m + ' / ' + ids.length + ' <b style="color:var(--brand)">(' + pctS + '%)</b>') : escapeHtml(s.note || '준비 중')) + '</div>' +
+        '<div class="subject-meta">' + (usable ? (ids.length + '문항 · 마스터 ' + m + ' / ' + ids.length + ' <b style="color:var(--brand)">(' + pctS + '%)</b>' + (st.excluded ? ' · <span style="color:var(--warn)">' + st.excluded + '제외</span>' : '')) : escapeHtml(s.note || '준비 중')) + '</div>' +
       '</div><span class="pill ' + (usable ? 'real' : 'gray') + '">' + escapeHtml(s.tag) + '</span></div>' +
       '<div class="bar' + (usable ? '' : ' locked-bar') + '"><i style="width:' + (usable ? pctS : 0) + '%"></i></div>' +
       (usable
@@ -5470,11 +5651,20 @@ function renderQuiz(isFeedback){
     }
   }
 
-  const visIds = visibleIds();
+  /* 🚫 이 문제 제외 — 내장 문항(선다·O/X·계산)만. AI 변형 문제는 제외 대상이 아니다 */
+  const exRow = $('#qExclRow');
+  const exBtn = $('#qExcludeBtn');
+  if (exRow) exRow.hidden = !(inst && !inst.ai && session.mode !== 'ai');
+  if (exBtn){ exBtn.disabled = false; exBtn.onclick = () => excludeCurrentQuestion(); }
+
+  const allVisIds = visibleIds();
+  const visIds = activeIds(allVisIds);
   const total = visIds.length;
   const m = masteredCount(visIds);
+  const exN = allVisIds.length - total;
   const acc = session.count ? Math.round(session.correct / session.count * 100) : 0;
-  $('#quizFoot').textContent = '정답률 ' + acc + '% · 전체 마스터 ' + Math.round(m / total * 100) + '% (' + m + '/' + total + ')';
+  $('#quizFoot').textContent = '정답률 ' + acc + '% · 전체 마스터 ' + Math.round(m / total * 100) + '% (' + m + '/' + total + ')'
+    + (exN ? ' · ' + exN + '문항 제외' : '');
 }
 
 function renderQuizLoading(){
@@ -5492,6 +5682,8 @@ function renderQuizLoading(){
   $('#qOptions').innerHTML = '';
   $('#qFeedback').innerHTML = '';
   $('#qActions').innerHTML = '';
+  const exRow = $('#qExclRow');
+  if (exRow) exRow.hidden = true;
   $('#quizFoot').textContent = 'Gemini에 문제를 요청하는 중입니다…';
 }
 
@@ -5511,6 +5703,8 @@ function renderQuizAiError(){
     '<br>다시 시도하거나, 같은 개념의 내장 문제로 이어갈 수 있어요</span></div>';
   $('#qOptions').innerHTML = '';
   $('#qFeedback').innerHTML = '';
+  const exRowErr = $('#qExclRow');
+  if (exRowErr) exRowErr.hidden = true;
   const acts = $('#qActions');
   acts.innerHTML = '';
   const retry = document.createElement('button');
@@ -5660,7 +5854,7 @@ function renderSettings(){
   const note = $('#storageNote');
   if (note){
     note.innerHTML = STORAGE_OK
-      ? '리스크관리 적응형 퀴즈 v2.7 · 농축협 외부운용의 이해 과목 추가 · 운용한도·채권·자격요건 요약<br>1주차 3과목은 자료 보존 · 설정에서 표시 on/off · 학습 기록과 API 키는 이 기기 브라우저에만 저장됩니다.'
+      ? '리스크관리 적응형 퀴즈 v2.8 · ALM 시뮬레이션 성격·일관성(족보 4번) 추가 · 문제 제외 기능<br>1주차 3과목은 자료 보존 · 설정에서 표시 on/off · 학습 기록과 API 키는 이 기기 브라우저에만 저장됩니다.'
       : '⚠️ 이 브라우저에서는 기록 저장이 막혀 있어요.<br>앱은 그대로 쓸 수 있지만, 창을 닫으면 진도가 사라집니다.';
   }
   document.querySelectorAll('#themeSeg button').forEach(b => {
@@ -5684,7 +5878,7 @@ function renderResetSubjectOptions(){
   const subs = resetSubjectList();
   const prev = sel.value;
   sel.innerHTML = subs.map(s => {
-    const ids = idsOfSubject(s.id);
+    const ids = activeIds(idsOfSubject(s.id));
     return '<option value="' + s.id + '">' + escapeHtml(s.name) + ' · 마스터 ' + masteredCount(ids) + '/' + ids.length + '</option>';
   }).join('');
   if (prev && subs.some(s => s.id === prev)) sel.value = prev;
