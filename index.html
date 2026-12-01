@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#2f6bff">
 <title>리스크관리 적응형 퀴즈 · 농협 리스크관리전문역 6기</title>
-<meta name="app-version" content="v2.5 · 바젤과 리스크관리 과목 추가">
+<meta name="app-version" content="v2.5.1 · 바젤 과목 추가 · 오답노트 내 답 수정">
 <style>
   /* ============ 테마 변수 ============ */
   :root{
@@ -684,7 +684,7 @@
 
     <input type="file" id="fileRestore" accept="application/json,.json" style="display:none">
     <input type="file" id="fileQuestions" accept="application/json,.json" style="display:none">
-    <p class="footnote" id="storageNote">리스크관리 적응형 퀴즈 v2.5 · 바젤과 리스크관리 과목 추가<br>학습 기록과 API 키는 이 기기 브라우저에만 저장됩니다.</p>
+    <p class="footnote" id="storageNote">리스크관리 적응형 퀴즈 v2.5.1 · 바젤 과목 추가 · 오답노트 내 답 수정<br>학습 기록과 API 키는 이 기기 브라우저에만 저장됩니다.</p>
   </section>
 
   <!-- ================= 사용법 ================= -->
@@ -4152,7 +4152,10 @@ function answer(choice){
   } else {
     p.streak = 0; p.w = (p.w || 0) + 1;
     p.status = 'wrong';
-    p.lastPick = choice; p.lastPickAt = Date.now();   /* 오답 노트 '내 답' 표시 */
+    p.lastPick = choice;                              /* 오답 노트 '내 답' 표시 */
+    /* 보기 순서가 매번 셔플되므로 고른 보기의 '텍스트'를 함께 저장해야 오답 노트에서 어긋나지 않는다 */
+    p.lastPickTxt = (inst.opts && inst.opts[choice] != null) ? String(inst.opts[choice]) : '';
+    p.lastPickAt = Date.now();
     if (inst.ai) saveAiToBank(inst);                   /* AI 변형 오답은 문항 자체를 영구 저장 */
     insertRetry(inst.baseId);
   }
@@ -4743,10 +4746,11 @@ function renderNote(){
       const p = prog(id);
       const lastPick = (typeof p.lastPick === 'number') ? p.lastPick : -1;
       const opts = Array.isArray(q.o) ? q.o : [];
-      const pickTxt = (lastPick >= 0 && opts[lastPick] !== undefined)
-        ? (q.t === 'ox' ? opts[lastPick] : '(' + (lastPick + 1) + ') ' + opts[lastPick]) : '';
-      const ansTxt = (opts[q.a] !== undefined)
-        ? (q.t === 'ox' ? opts[q.a] : '(' + (q.a + 1) + ') ' + opts[q.a]) : '';
+      /* 셔플된 보기 인덱스는 나중에 같은 순서를 보장하지 않으므로 저장된 텍스트를 우선 사용(옛 기록은 O/X만 인덱스 사용) */
+      const pickTxt = (typeof p.lastPickTxt === 'string' && p.lastPickTxt)
+        ? p.lastPickTxt
+        : ((q.t === 'ox' && lastPick >= 0 && opts[lastPick] !== undefined) ? opts[lastPick] : '');
+      const ansTxt = (opts[q.a] !== undefined) ? opts[q.a] : '';
       const item = document.createElement('div');
       item.className = 'note-item';
       item.innerHTML =
@@ -4777,7 +4781,7 @@ function renderSettings(){
   const note = $('#storageNote');
   if (note){
     note.innerHTML = STORAGE_OK
-      ? '리스크관리 적응형 퀴즈 v2.5 · 바젤과 리스크관리 과목 추가<br>1주차 3과목은 자료 보존 · 설정에서 표시 on/off · 학습 기록과 API 키는 이 기기 브라우저에만 저장됩니다.'
+      ? '리스크관리 적응형 퀴즈 v2.5.1 · 바젤 과목 추가 · 오답노트 내 답 수정<br>1주차 3과목은 자료 보존 · 설정에서 표시 on/off · 학습 기록과 API 키는 이 기기 브라우저에만 저장됩니다.'
       : '⚠️ 이 브라우저에서는 기록 저장이 막혀 있어요.<br>앱은 그대로 쓸 수 있지만, 창을 닫으면 진도가 사라집니다.';
   }
   document.querySelectorAll('#themeSeg button').forEach(b => {
