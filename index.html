@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#2f6bff">
 <title>리스크관리 적응형 퀴즈 · 농협 리스크관리전문역 6기</title>
-<meta name="app-version" content="v2.8.1 · AI 변형 문제도 제외 가능(원본 문제까지) · 제외 문항은 AI 변형 재료에서도 빠짐">
+<meta name="app-version" content="v2.8.2 · 과목 허브에서 📝 이 과목 오답노트 바로 열기·과목별 오답 집중 풀기">
 <style>
   /* ============ 테마 변수 ============ */
   :root{
@@ -127,6 +127,11 @@
   .hub-btn.ai span{color:rgba(255,255,255,.86);}
   .hub-btn.ai.need-key{background:var(--brand-soft); color:var(--brand); box-shadow:none; border-color:var(--brand-soft);}
   .hub-btn.ai.need-key span{color:var(--brand); opacity:.8;}
+  .hub-btn.note{border-color:var(--bad-line); background:var(--bad-bg);}
+  .hub-btn.note b{color:var(--bad);}
+  .hub-btn:disabled{opacity:.55; cursor:default; box-shadow:none; background:var(--bg2); border-color:var(--line);}
+  .hub-btn:disabled b{color:var(--sub);}
+  .hub-btn:disabled:active{transform:none;}
   .subj-hero{padding:14px 16px;}
   .subj-hero .line{display:flex; align-items:baseline; justify-content:space-between; gap:10px;}
   .subj-hero .line b{font-size:22px; letter-spacing:-.8px;}
@@ -267,6 +272,12 @@
   .note-item .note-exp div{margin-top:6px; line-height:1.6; letter-spacing:-.2px;}
   .note-item .note-exp .pt{margin-top:6px; color:var(--ink); font-weight:600;}
   .empty{padding:34px 16px; text-align:center; color:var(--sub); font-size:13px; line-height:1.7;}
+  .note-filter{display:flex; align-items:center; gap:8px; margin:-2px 0 12px;}
+  .note-filter .flabel{flex:1; min-width:0; font-size:12px; font-weight:800; color:var(--brand);
+    background:var(--brand-soft); border-radius:99px; padding:7px 12px; letter-spacing:-.2px;
+    white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+  .note-filter button{margin-left:auto; flex:0 0 auto; font-family:inherit; font-size:11.5px; font-weight:800; color:var(--sub);
+    background:var(--bg2); border:1px solid var(--line); border-radius:99px; padding:7px 12px; cursor:pointer; letter-spacing:-.2px;}
 
   .set-group{padding:14px 15px; margin-bottom:10px;}
   .set-group h4{margin:0 0 10px; font-size:13px; color:var(--sub); letter-spacing:-.2px;}
@@ -485,6 +496,9 @@
       <button class="hub-btn ai" id="subjAi" type="button">
         <i>🤖</i><span style="flex:1"><b>AI 실전 변형</b><span id="subjAiHint">Gemini가 이 과목 문항으로 새 문제 5개</span></span>
       </button>
+      <button class="hub-btn note" id="subjNoteBtn" type="button">
+        <i>📝</i><span style="flex:1"><b id="subjNoteTitle">이 과목 오답노트</b><span id="subjNoteHint">이 과목 틀린 문제(AI 변형 포함) 바로 보기·풀기</span></span>
+      </button>
     </div>
 
     <div id="subjExclWrap" class="exclwrap" hidden></div>
@@ -552,10 +566,11 @@
   <!-- ================= 오답 노트 ================= -->
   <section id="screen-note" class="screen">
     <div class="sub-head">
-      <button class="icon-btn" data-home="1" aria-label="홈으로">←</button>
-      <h2>오답 노트</h2>
+      <button class="icon-btn" data-home="1" aria-label="뒤로">←</button>
+      <h2 id="noteTitle">오답 노트</h2>
       <span class="pill wrong" id="noteBadge">0</span>
     </div>
+    <div class="note-filter" id="noteFilter" hidden></div>
     <div class="actions" style="margin-top:0; margin-bottom:14px">
       <button class="btn primary alt" id="noteStart">🎯 이 오답들로 집중 학습</button>
     </div>
@@ -708,7 +723,7 @@
 
     <input type="file" id="fileRestore" accept="application/json,.json" style="display:none">
     <input type="file" id="fileQuestions" accept="application/json,.json" style="display:none">
-    <p class="footnote" id="storageNote">리스크관리 적응형 퀴즈 v2.8.1 · AI 변형 문제도 제외 가능(원본 문제까지) · 문제 제외 기능<br>학습 기록과 API 키는 이 기기 브라우저에만 저장됩니다.</p>
+    <p class="footnote" id="storageNote">리스크관리 적응형 퀴즈 v2.8.2 · 과목 허브의 📝 이 과목 오답노트 · 과목별 오답 집중 풀기<br>학습 기록과 API 키는 이 기기 브라우저에만 저장됩니다.</p>
   </section>
 
   <!-- ================= 사용법 ================= -->
@@ -735,6 +750,14 @@
         홈의 <b>📘 핵심 요약</b>에서 과목별 요약 카드와 표를 봅니다. 위쪽 칩으로 과목을 바꾸고,
         검색창에 <b>신용조사</b>·<b>18등급</b>처럼 키워드를 넣으면 모든 과목 요약에서 찾아 줍니다.<br>
         설정에서 <b>1주차 과목 보기</b>를 켜면 지난주 3과목 요약도 함께 나옵니다.
+      </p>
+    </div>
+
+    <div class="card set-group">
+      <h4>📝 과목별 오답노트</h4>
+      <p style="font-size:13.5px; margin:0; line-height:1.75; letter-spacing:-.3px">
+        홈에서 과목 카드를 열면 <b>📝 이 과목 오답노트 (N개)</b>가 있어요. 그 과목에서 틀린 문제(🤖 AI 변형 포함)만 모아 보고,
+        <b>🎯 이 과목 오답 집중 풀기</b>로 바로 돌릴 수 있습니다. 틀린 문제가 없으면 버튼이 잠겨 있어요. 뒤로 가기는 보던 과목으로 돌아옵니다.
       </p>
     </div>
 
@@ -4813,6 +4836,12 @@ function wrongIds(){
   return ids;
 }
 
+/* 한 과목의 오답 대기 id — 일반 오답 + 그 과목 AI 변형 오답(제외 문항 제외) */
+function wrongIdsOf(sid){
+  if (!sid) return wrongIds();
+  return wrongIds().filter(id => subjectOf(id) === sid);
+}
+
 /* ===== 6. 세션 ===== */
 let session = null;
 let pendingFeedback = false;
@@ -5272,6 +5301,7 @@ const TYPE_LABEL = { mc:'선다형', ox:'O / X', calc:'계산', case:'사례형'
 /* 안드로이드 뒤로가기: 화면 이동을 history에 쌓고, 뒤로가기는 이전 화면(과목 상세 등)으로 */
 let navStack = ['home'];
 let currentSubject = '';
+let noteSubject = null;   /* 오답 노트 과목 필터 — 과목 허브에서 들어가면 그 과목만 보인다(null = 전체) */
 function navPush(name){
   try{
     const cur = navStack[navStack.length - 1];
@@ -5379,6 +5409,14 @@ function renderSubject(){
   setText('#subjAiHint', aiKeyPresent()
     ? 'Gemini ' + aiModel() + '가 매 문제 새 변형을 만듭니다'
     : '먼저 Gemini API 키 등록 필요 — 누르면 설정으로 이동');
+  /* 📝 이 과목 오답노트 — 일반 오답 + 이 과목 AI 변형 오답(제외 문항은 빠짐) */
+  const wrongN = wrongIdsOf(s.id).length;
+  const noteBtn = $('#subjNoteBtn');
+  if (noteBtn) noteBtn.disabled = (wrongN === 0);
+  setText('#subjNoteTitle', wrongN ? '이 과목 오답노트 (' + wrongN + '개)' : '이 과목 오답노트');
+  setText('#subjNoteHint', wrongN
+    ? '이 과목 틀린 문제(AI 변형 포함) 바로 보기·풀기'
+    : '틀린 문제가 없어요 · 문제를 풀다 틀리면 여기에 쌓입니다');
   renderSubjectExcluded(s.id);
 }
 
@@ -5565,7 +5603,7 @@ function renderQuiz(isFeedback){
   const subjShort = session.subject ? ((SUBJECTS.filter(s => s.id === session.subject)[0] || {}).short || '') : '';
 
   $('#quizSubject').textContent = (subj ? subj.name : inst.s) + ' · ' + (STATUS_LABEL[p.status] || '신규');
-  $('#quizMode').textContent = modeLabel + (session.mode === 'ai' && subjShort ? ' · ' + subjShort + ' 집중' : '') + (session.mode === 'wrong' ? ' · 무한 반복' : '');
+  $('#quizMode').textContent = modeLabel + (session.mode === 'ai' && subjShort ? ' · ' + subjShort + ' 집중' : '') + (session.mode === 'wrong' ? ' · 무한 반복' + (subjShort ? ' · ' + subjShort : '') : '');
   $('#quizCount').textContent = (session.count + 1) + ' / ' + (session.target === Infinity ? '∞' : session.target);
   const pct = session.target === Infinity ? Math.min(100, (session.count % 10) * 10) : Math.min(100, session.count / session.target * 100);
   $('#quizBar').style.width = pct + '%';
@@ -5845,16 +5883,42 @@ function renderResult(){
 }
 
 function renderNote(){
-  const ids = wrongIds();
+  /* 과목 허브에서 들어왔으면 그 과목만, 홈·설정에서 들어왔으면 전체 과목 */
+  if (noteSubject){
+    const ok = SUBJECTS.some(s => s.id === noteSubject && isVisibleSubject(s));
+    if (!ok) noteSubject = null;
+  }
+  const subj = noteSubject ? SUBJECTS.filter(s => s.id === noteSubject)[0] : null;
+  const ids = subj ? wrongIdsOf(subj.id) : wrongIds();
   $('#noteBadge').textContent = ids.length;
+  const titleEl = $('#noteTitle');
+  if (titleEl) titleEl.textContent = subj ? subj.short + ' 오답노트' : '오답 노트';
+  const filter = $('#noteFilter');
+  if (filter){
+    filter.hidden = !subj;
+    filter.innerHTML = subj
+      ? '<span class="flabel">📝 ' + escapeHtml(subj.name) + ' · 오답 ' + ids.length + '문항</span>' +
+        '<button type="button" id="noteAllBtn">전체 과목 보기 ›</button>'
+      : '';
+    const allBtn = $('#noteAllBtn');
+    if (allBtn) allBtn.addEventListener('click', () => {
+      noteSubject = null;
+      renderNote();
+      window.scrollTo({ top:0, behavior:'instant' });
+    });
+  }
+  const startBtn = $('#noteStart');
+  if (startBtn) startBtn.textContent = subj ? '🎯 이 과목 오답 집중 풀기' : '🎯 이 오답들로 집중 학습';
   const list = $('#noteList');
   list.innerHTML = '';
   if (!ids.length){
-    list.innerHTML = '<div class="card empty">아직 오답이 없어요 🎉<br>학습을 시작하면 틀린 문제가 여기에 쌓입니다.</div>';
-    $('#noteStart').disabled = true;
+    list.innerHTML = subj
+      ? '<div class="card empty">이 과목은 틀린 문제가 없어요 🎉<br>다른 과목 오답은 위의 <b>전체 과목 보기</b>에서 볼 수 있어요.</div>'
+      : '<div class="card empty">아직 오답이 없어요 🎉<br>학습을 시작하면 틀린 문제가 여기에 쌓입니다.</div>';
+    if (startBtn) startBtn.disabled = true;
     return;
   }
-  $('#noteStart').disabled = false;
+  if (startBtn) startBtn.disabled = false;
 
   visibleSubjects().forEach(s => {
     const sub = ids.filter(id => subjectOf(id) === s.id);
@@ -5907,7 +5971,7 @@ function renderSettings(){
   const note = $('#storageNote');
   if (note){
     note.innerHTML = STORAGE_OK
-      ? '리스크관리 적응형 퀴즈 v2.8.1 · AI 변형 문제도 제외 가능(원본 문제까지) · 문제 제외 기능<br>1주차 3과목은 자료 보존 · 설정에서 표시 on/off · 학습 기록과 API 키는 이 기기 브라우저에만 저장됩니다.'
+      ? '리스크관리 적응형 퀴즈 v2.8.2 · 과목 허브의 📝 이 과목 오답노트 · 과목별 오답 집중 풀기<br>1주차 3과목은 자료 보존 · 설정에서 표시 on/off · 학습 기록과 API 키는 이 기기 브라우저에만 저장됩니다.'
       : '⚠️ 이 브라우저에서는 기록 저장이 막혀 있어요.<br>앱은 그대로 쓸 수 있지만, 창을 닫으면 진도가 사라집니다.';
   }
   document.querySelectorAll('#themeSeg button').forEach(b => {
@@ -6061,8 +6125,14 @@ function bindEvents(){
   });
   $('#subjQuiz').addEventListener('click', () => { if (currentSubject) startSession('subject', currentSubject); });
   $('#subjAi').addEventListener('click', () => { if (currentSubject) startAiSession(currentSubject); });
+  $('#subjNoteBtn').addEventListener('click', () => {
+    if (!currentSubject) return;
+    if (!wrongIdsOf(currentSubject).length){ toast('이 과목은 틀린 문제가 없어요 🎉'); return; }
+    noteSubject = currentSubject;
+    showScreen('note');
+  });
   $('#subjReset').addEventListener('click', () => { if (currentSubject) resetSubjectProgress(currentSubject); });
-  $('#openNote').addEventListener('click', () => showScreen('note'));
+  $('#openNote').addEventListener('click', () => { noteSubject = null; showScreen('note'); });
   $('#openSettings').addEventListener('click', () => showScreen('settings'));
   $('#openHelp').addEventListener('click', () => showScreen('help'));
   $('#quizBack').addEventListener('click', goBack);
@@ -6079,8 +6149,9 @@ function bindEvents(){
   });
   $('#resultHomeBtn').addEventListener('click', goHome);
   $('#noteStart').addEventListener('click', () => {
-    if (!wrongIds().length){ toast('오답이 없어요!'); return; }
-    startSession('wrong');
+    const ids = noteSubject ? wrongIdsOf(noteSubject) : wrongIds();
+    if (!ids.length){ toast(noteSubject ? '이 과목은 오답이 없어요!' : '오답이 없어요!'); return; }
+    startSession('wrong', noteSubject || null);
   });
 
   document.querySelectorAll('#themeSeg button').forEach(b => {
