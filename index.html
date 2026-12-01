@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#2f6bff">
 <title>리스크관리 적응형 퀴즈 · 농협 리스크관리전문역 6기</title>
-<meta name="app-version" content="v2.8 · ALM 시뮬레이션 성격·일관성(족보 4번) 추가 · 문제 제외 기능">
+<meta name="app-version" content="v2.8.1 · AI 변형 문제도 제외 가능(원본 문제까지) · 제외 문항은 AI 변형 재료에서도 빠짐">
 <style>
   /* ============ 테마 변수 ============ */
   :root{
@@ -708,7 +708,7 @@
 
     <input type="file" id="fileRestore" accept="application/json,.json" style="display:none">
     <input type="file" id="fileQuestions" accept="application/json,.json" style="display:none">
-    <p class="footnote" id="storageNote">리스크관리 적응형 퀴즈 v2.8 · ALM 시뮬레이션 성격·일관성(족보 4번) 추가 · 문제 제외 기능<br>학습 기록과 API 키는 이 기기 브라우저에만 저장됩니다.</p>
+    <p class="footnote" id="storageNote">리스크관리 적응형 퀴즈 v2.8.1 · AI 변형 문제도 제외 가능(원본 문제까지) · 문제 제외 기능<br>학습 기록과 API 키는 이 기기 브라우저에만 저장됩니다.</p>
   </section>
 
   <!-- ================= 사용법 ================= -->
@@ -4626,6 +4626,8 @@ function aiNewInstance(v, seed){
   v.c = (seed && seed.c) || 'ai';
   v.p = seed ? (seed.p || '') : '';
   v.ai = true;
+  /* 🚫 이 문제 제외 — 이 변형이 어느 원본 문항에서 나왔는지 남겨 둔다(원본 단위로 제외·복구) */
+  v.fromBase = seed ? (originOf(seed.baseId) || seed.baseId || '') : '';
   AI_INSTANCES[id] = v;
   return v;
 }
@@ -4652,6 +4654,7 @@ function saveAiToBank(inst){
     a: Number(inst.ans),
     e: String(inst.exp || ''),
     k: String(inst.point || ''),
+    f: String(inst.fromBase || ''),          /* 원본 문항 id — 제외·복구를 원본 단위로 묶는다 */
     createdAt: Date.now()
   };
   if (!rec.q || rec.o.length < 2 || !isFinite(rec.a)) return null;
@@ -4670,7 +4673,8 @@ function hydrateAiBank(){
     AI_INSTANCES[id] = {
       baseId:id, s:r.s || '', c:r.c || 'ai', t:(r.t === 'ox') ? 'ox' : 'mc', p:r.p || '',
       stem:String(r.q), opts:(Array.isArray(r.o) ? r.o.slice() : []), ans:Number(r.a) || 0,
-      exp:r.e || '', point:r.k || '', ai:true, banked:true, createdAt:r.createdAt || 0
+      exp:r.e || '', point:r.k || '', fromBase:String(r.f || ''),
+      ai:true, banked:true, createdAt:r.createdAt || 0
     };
   });
 }
@@ -4683,6 +4687,9 @@ function aiOpenIds(){
     const r = bank[id];
     if (!r || !r.q) return;
     if (!isVisibleId(id)) return;
+    if (isExcluded(id)) return;                        /* 🚫 제외한 AI 문항 */
+    const og = originOf(id);
+    if (og && isExcluded(og)) return;                  /* 🚫 원본을 제외하면 그 변형도 오답 큐에서 뺀다 */
     const p = store.progress ? store.progress[id] : null;
     if (!p) { out.push(id); return; }
     /* 연속 2번 정답(streak >= 2 → master)으로 졸업하면 오답 대기에서 빠진다 */
@@ -4764,6 +4771,38 @@ function questionLabel(id, max){
   text = String(text).split('\n')[0];
   return (max && text.length > max) ? text.slice(0, max - 1) + '…' : text;
 }
+/* AI 변형 문항이 어느 '원본 문항'에서 나왔는지 끝까지 따라간다.
+   AI 변형의 AI 변형처럼 사슬이 이어져도 마지막 정적 문항 id를 돌려준다(없으면 ''). */
+function originOf(id){
+  if (!id) return '';
+  if (BY_ID[id]) return id;
+  const bank = (store && store.aiBank && typeof store.aiBank === 'object') ? store.aiBank : {};
+  let src = '';
+  if (AI_INSTANCES[id]) src = AI_INSTANCES[id].fromBase || '';
+  else if (bank[id]) src = bank[id].f || '';
+  let guard = 0;
+  while (src && !BY_ID[src] && guard++ < 8){
+    const n = AI_INSTANCES[src] || bank[src] || null;
+    src = n ? (n.fromBase || n.f || '') : '';
+  }
+  return (src && BY_ID[src]) ? src : '';
+}
+
+/* 제외된 AI 변형 문항(원본이 없는 독립 AI 문항) — 과목 허브 복구 목록에 함께 보여 준다 */
+function excludedAiIds(sid){
+  const out = [];
+  const keys = Object.keys((store && store.excluded) ? store.excluded : {});
+  keys.forEach(id => {
+    if (BY_ID[id] || isTemplateId(id)) return;
+    const inst = AI_INSTANCES[id] || ((store.aiBank && store.aiBank[id]) ? store.aiBank[id] : null);
+    if (!inst) return;
+    const s = inst.s || '';
+    if (sid && s !== sid) return;
+    out.push(id);
+  });
+  return out;
+}
+
 function wrongIds(){
   const ids = ALL_IDS.filter(id => {
     if (!isVisibleId(id) || isExcluded(id)) return false;
@@ -4840,7 +4879,7 @@ function maybeVariant(id){
   if (!base) return id;                 // 템플릿은 변형 없음
   const p = prog(id);
   if (p.seen < 2) return id;
-  const sibs = QUESTIONS.filter(x => x.c === base.c && x.id !== id);
+  const sibs = QUESTIONS.filter(x => x.c === base.c && x.id !== id && !isExcluded(x.id));
   if (!sibs.length) return id;
   sibs.sort((a, b) => prog(a.id).seen - prog(b.id).seen);
   return (prog(sibs[0].id).seen < p.seen) ? sibs[0].id : id;
@@ -4899,6 +4938,7 @@ async function serveNextInner(){
     session.loading = false;
     if (v){
       v.baseId = id; v.s = seed.s; v.c = seed.c || 'ai'; v.p = seed.p || ''; v.ai = true;
+      v.fromBase = id;                     /* 오답 재출제 AI 변형은 원본 문항 id에 그대로 기록된다 */
       session.instance = v;
       toast('🤖 AI 변형 문제로 다시 냈어요');
     } else {
@@ -4957,6 +4997,7 @@ function aiSeedPool(sid){
     if (!q || AI_INSTANCES[id]) return false;
     if (q.t === 'calc') return false;
     if (!isVisibleId(id)) return false;
+    if (isExcluded(id)) return false;       /* 🚫 제외한 문항은 AI 변형 재료로도 쓰지 않는다 */
     if (sid && q.s !== sid) return false;
     const subj = SUBJECTS.filter(s => s.id === q.s)[0];
     return !!(subj && (subj.ready || idsOfSubject(q.s).length));
@@ -5055,7 +5096,7 @@ function aiFallbackNow(){
   session.aiError = '';
   session.aiFallbackUsed = (session.aiFallbackUsed || 0) + 1;
   let id = null;
-  if (seedId && BY_ID[seedId]){
+  if (seedId && BY_ID[seedId] && !isExcluded(seedId)){
     const sibs = siblingsOf(seedId);
     id = sibs.length ? pickSibling(seedId) : seedId;
   }
@@ -5180,26 +5221,33 @@ function insertRetry(id){
 }
 
 /* 🚫 이 문제 제외 — 확인창 없이 바로 저장하고, 세션·오답 큐에서 빼고 다음 문제로 넘어간다.
-   제외한 문항은 출제·오답 노트·마스터 분모에서 빠지고, 과목 허브에서 언제든 복구할 수 있다. */
+   제외한 문항은 출제·오답 노트·마스터 분모에서 빠지고, 과목 허브에서 언제든 복구할 수 있다.
+   · AI 변형 문제: 그 변형이 나온 '원본 문항'을 제외한다 → 원본이 일반 학습·AI 변형 재료 양쪽에서 빠지고,
+     지금 풀던 AI 변형도 세션 큐·AI 오답 큐에서 즉시 빠진다(기록은 남겨 복구하면 다시 살아난다).
+   · 원본이 없는 독립 AI 문항: 그 AI 문항 자체를 제외 목록에 넣는다(과목 허브에서 복구 가능). */
 function excludeCurrentQuestion(){
   if (!session || !session.instance) return;
   const inst = session.instance;
-  if (session.mode === 'ai' || inst.ai) return;
-  const id = inst.baseId;
-  if (!id) return;
-  if (isExcluded(id)){ toast('이미 제외된 문제예요 — 과목 화면에서 복구할 수 있어요'); return; }
-  excludeQuestion(id);
-  /* 현재 세션의 오답 재출제 큐에서도 즉시 제거 */
+  const selfId = inst.baseId;
+  if (!selfId) return;
+  const origin = inst.ai ? originOf(selfId) : '';
+  const targetId = origin || selfId;                 /* 제외 목록에 남길 id — AI 변형은 원본 우선 */
+  const already = isExcluded(targetId);
+  if (!already) excludeQuestion(targetId);
+  /* 현재 세션 큐(오답 재출제·AI 재출제)에서 제외 대상과 지금 풀던 AI 변형을 즉시 제거 */
   session.queue = session.queue.filter(e => {
     const cand = (typeof e === 'object' && e) ? e.id : e;
-    return cand !== id;
+    if (!cand) return false;
+    if (cand === targetId || cand === selfId) return false;
+    if (inst.ai && originOf(cand) === targetId) return false;
+    return true;
   });
-  if (session.mode === 'single'){
+  if (already){
+    toast('이미 제외된 문제예요 — 과목 화면에서 복구할 수 있어요');
+  } else {
     toast('🚫 제외했어요 (과목 화면에서 복구 가능)');
-    goHome();
-    return;
   }
-  toast('🚫 제외했어요 (과목 화면에서 복구 가능)');
+  if (session.mode === 'single'){ goHome(); return; }
   serveNext();
 }
 
@@ -5338,14 +5386,14 @@ function renderSubject(){
 function renderSubjectExcluded(sid){
   const wrap = $('#subjExclWrap');
   if (!wrap) return;
-  const ex = idsOfSubject(sid).filter(isExcluded);
+  const ex = idsOfSubject(sid).filter(isExcluded).concat(excludedAiIds(sid));
   if (!ex.length){ wrap.hidden = true; wrap.innerHTML = ''; return; }
   wrap.hidden = false;
   wrap.innerHTML =
     '<details class="exclacc" id="exclAcc"><summary>🚫 제외된 문제 ' + ex.length + '개 · 복구<span class="cv">▾</span></summary>' +
       '<div class="excllist">' + ex.map(id => {
         const q = BY_ID[id];
-        const type = (q && TYPE_LABEL[q.t]) || (isTemplateId(id) ? '계산' : '문제');
+        const type = (q && TYPE_LABEL[q.t]) || (isTemplateId(id) ? '계산' : 'AI 변형');
         return '<div class="exclitem"><div class="q"><span class="pill gray">' + escapeHtml(type) + '</span> ' +
           escapeHtml(questionLabel(id, 70)) + '</div>' +
           '<button class="btn small" type="button" data-restore="' + escapeHtml(id) + '">복구</button></div>';
@@ -5651,11 +5699,16 @@ function renderQuiz(isFeedback){
     }
   }
 
-  /* 🚫 이 문제 제외 — 내장 문항(선다·O/X·계산)만. AI 변형 문제는 제외 대상이 아니다 */
+  /* 🚫 이 문제 제외 — 내장 문항(선다·O/X·계산)은 물론 AI 변형 문제에서도 그대로 쓸 수 있다(AI 변형은 원본까지 제외) */
   const exRow = $('#qExclRow');
   const exBtn = $('#qExcludeBtn');
-  if (exRow) exRow.hidden = !(inst && !inst.ai && session.mode !== 'ai');
-  if (exBtn){ exBtn.disabled = false; exBtn.onclick = () => excludeCurrentQuestion(); }
+  const exOrigin = inst.ai ? originOf(inst.baseId) : '';
+  if (exRow) exRow.hidden = !inst;
+  if (exBtn){
+    exBtn.disabled = false;
+    exBtn.textContent = (inst.ai && exOrigin) ? '🚫 이 문제 제외 (원본 문제까지)' : '🚫 이 문제 제외';
+    exBtn.onclick = () => excludeCurrentQuestion();
+  }
 
   const allVisIds = visibleIds();
   const visIds = activeIds(allVisIds);
@@ -5744,7 +5797,7 @@ function siblingsOf(id){
   const base = BY_ID[id];
   if (!base || !base.c) return [];
   if (TEMPLATES.some(t => t.id === id)) return [];
-  return QUESTIONS.filter(x => x.c === base.c && x.id !== id);
+  return QUESTIONS.filter(x => x.c === base.c && x.id !== id && !isExcluded(x.id));
 }
 function pickSibling(id){
   const sibs = siblingsOf(id);
@@ -5854,7 +5907,7 @@ function renderSettings(){
   const note = $('#storageNote');
   if (note){
     note.innerHTML = STORAGE_OK
-      ? '리스크관리 적응형 퀴즈 v2.8 · ALM 시뮬레이션 성격·일관성(족보 4번) 추가 · 문제 제외 기능<br>1주차 3과목은 자료 보존 · 설정에서 표시 on/off · 학습 기록과 API 키는 이 기기 브라우저에만 저장됩니다.'
+      ? '리스크관리 적응형 퀴즈 v2.8.1 · AI 변형 문제도 제외 가능(원본 문제까지) · 문제 제외 기능<br>1주차 3과목은 자료 보존 · 설정에서 표시 on/off · 학습 기록과 API 키는 이 기기 브라우저에만 저장됩니다.'
       : '⚠️ 이 브라우저에서는 기록 저장이 막혀 있어요.<br>앱은 그대로 쓸 수 있지만, 창을 닫으면 진도가 사라집니다.';
   }
   document.querySelectorAll('#themeSeg button').forEach(b => {
@@ -6249,6 +6302,7 @@ window.__quiz = {
   showScreen, renderHome, renderQuiz, renderSettings,
   AI_INSTANCES, aiModel, aiKeyPresent, aiGenerateVariant, aiVariantFromFeedback,
   aiOpenIds, saveAiToBank, hydrateAiBank,
+  isExcluded, excludeQuestion, restoreQuestion, excludeCurrentQuestion, originOf, excludedAiIds,
   aiNormalize, aiParseJson, aiBody, aiPromptFor, aiErrorText, aiTestConnection,
   startAiSession, serveNextAi, aiRetrySeed, aiFallbackNow, gotoAiKeySettings, aiSeedPool,
   setTheme(t){ store.settings.theme = t; applyTheme(); },
