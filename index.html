@@ -3561,10 +3561,9 @@ const SUMMARIES = {
         <p>대신 강사님이 <b>“필기하시거나 체크해 주세요”</b>라며 콕 집은 <b>3가지</b>가 시험 포인트입니다.</p>` },
 
       { t:'0-2. 콕 집은 3가지 — 여기만 잡으면 됨', h:`
-        <table><tr><th style="width:22%">구분</th><th>내용</th></tr>
-        <tr><td align="center"><b>① 유동성비율<br>산출기준</b><br><span class="small">(p.13)</span></td><td>잔존만기 <b>3개월 이내</b> 인정 · <b>대출금·유가증권은 고정이하 제외</b> · <b>요구불예금은 직전 1년간 평잔의 30%</b><br>중앙회 정기예치금은 <b>100% 인정</b>(단, 담보 대출잔액 제외)</td></tr>
-        <tr><td align="center"><b>② 유동성 규제</b><br><span class="small">(p.10)</span></td><td>원칙 <b>100% 이상</b> · 단 <b>자산총액 1,000억원 미만 농축협은 90% 이상</b><br><b>2026년 2월</b>부터 중앙회 만기 예치금의 <b>잔존만기 3개월 초과분 포함</b></td></tr>
-        <tr><td align="center"><b>③ ALM 정의·<br>대상 리스크</b><br><span class="small">(p.3)</span></td><td>리스크 <b>6가지</b> 중 ALM이 다루는 것은 <b>금리리스크 · 유동성리스크 2가지</b>뿐</td></tr></table>
+        <p><b>① 유동성비율 산출기준 (p.13)</b><br>잔존만기 <b>3개월 이내</b> 인정 · <b>대출금·유가증권은 고정이하 제외</b> · <b>요구불예금은 직전 1년간 평잔의 30%</b><br>중앙회 정기예치금은 <b>100% 인정</b>(단, 담보 대출잔액 제외)</p>
+        <p><b>② 유동성 규제 (p.10)</b><br>원칙 <b>100% 이상</b> · 단 <b>자산총액 1,000억원 미만 농축협은 90% 이상</b><br><b>2026년 2월</b>부터 중앙회 만기 예치금의 <b>잔존만기 3개월 초과분 포함</b></p>
+        <p><b>③ ALM 정의·대상 리스크 (p.3)</b><br>리스크 <b>6가지</b> 중 ALM이 다루는 것은 <b>금리리스크 · 유동성리스크 2가지</b>뿐</p>
         <div class="box tip"><b>한 줄</b> · 시뮬레이션은 접어 두고 <b>3개월 · 고정이하 제외 · 요구불 30%</b>, <b>100%와 90%</b>, <b>6가지 중 2가지</b>만 확실히 잡으면 됩니다.</div>` }
     ]},
 
@@ -3627,13 +3626,15 @@ const SUMMARIES = {
         <div class="box warn"><b>함정</b> · 분자·분모를 <b>뒤집거나</b> <b>1년</b> 기준으로 바꾸는 보기 — 둘 다 <b>3개월</b>입니다.</div>` },
 
       { t:'3-2. 산출기준 개정내용 표 (교재 원표)', h:`
-        <table><tr><th style="width:19%">구분</th><th style="width:24%">항목</th><th>개정 前</th><th>개정 後</th></tr>
-        <tr><td rowspan="4" align="center"><b>유동자산</b></td><td>상환준비금</td><td align="center">100%</td><td align="center"><b>좌동</b></td></tr>
-        <tr><td>정기예치금</td><td align="center">잔존만기 3개월 이내</td><td align="center"><b>100%*</b></td></tr>
-        <tr><td>대출금·유가증권</td><td align="center">잔존만기 3개월 이내<br>(고정이하 제외)</td><td align="center"><b>좌동</b></td></tr>
-        <tr><td colspan="3" class="small">* <b>정기예치금: 중앙회 정기예치금</b>(잔존만기 3개월 이내 → <b>100% 인정</b>) · <b>정기예치금을 담보로 한 대출잔액 제외</b></td></tr>
-        <tr><td rowspan="2" align="center"><b>유동부채</b></td><td>저축성예금·차입금</td><td align="center">잔존만기 3개월 이내</td><td align="center"><b>좌동</b></td></tr>
-        <tr><td>요구불예금</td><td align="center"><b>직전 1년간 평잔의 30%</b></td><td align="center"><b>좌동</b></td></tr></table>
+        <table data-cols="2"><tr><th>구분 · 항목</th><th>개정 前 → 後</th></tr>
+        <tr><td colspan="2" align="center" style="background:var(--bg2)"><b>유동자산</b></td></tr>
+        <tr><td>상환준비금</td><td>100% → <b>100%</b> <span class="small">(좌동)</span></td></tr>
+        <tr><td>정기예치금</td><td>잔존만기 3개월 이내 → <b>100%*</b></td></tr>
+        <tr><td>대출금·유가증권</td><td>잔존만기 3개월 이내(고정이하 제외) → <b>좌동</b></td></tr>
+        <tr><td colspan="2" class="small">* <b>중앙회 정기예치금</b>(잔존만기 3개월 이내 → <b>100% 인정</b>) · <b>정기예치금을 담보로 한 대출잔액 제외</b></td></tr>
+        <tr><td colspan="2" align="center" style="background:var(--bg2)"><b>유동부채</b></td></tr>
+        <tr><td>저축성예금·차입금</td><td>잔존만기 3개월 이내 → <b>좌동</b></td></tr>
+        <tr><td>요구불예금</td><td><b>직전 1년간 평잔의 30%</b> → <b>좌동</b></td></tr></table>
         <div class="box info"><b>읽는 법</b> · 이번에 <b>바뀐 칸은 정기예치금 하나</b>. 나머지는 모두 <b>좌동</b>이고 <b>유동부채는 변동 없음</b>입니다.</div>` },
 
       { t:'3-3. 필기 3포인트 — 강사님이 체크한 그대로', h:`
