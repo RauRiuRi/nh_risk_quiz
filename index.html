@@ -5923,12 +5923,15 @@ function renderNote(){
   visibleSubjects().forEach(s => {
     const sub = ids.filter(id => subjectOf(id) === s.id);
     if (!sub.length) return;
-    const head = document.createElement('div');
-    head.className = 'subject-meta';
-    head.style.margin = '8px 4px 2px';
-    head.style.fontWeight = '800';
-    head.textContent = s.name + ' · ' + sub.length + '문항';
-    list.appendChild(head);
+    /* 과목 필터로 들어왔을 때는 위 필터 라벨에 과목명이 있으니 그룹 머리를 생략 */
+    if (!subj){
+      const head = document.createElement('div');
+      head.className = 'subject-meta';
+      head.style.margin = '8px 4px 2px';
+      head.style.fontWeight = '800';
+      head.textContent = s.name + ' · ' + sub.length + '문항';
+      list.appendChild(head);
+    }
     sub.forEach(id => {
       const q = BY_ID[id] || ((store.aiBank && store.aiBank[id]) ? store.aiBank[id] : null);
       if (!q) return;
