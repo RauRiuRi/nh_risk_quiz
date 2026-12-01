@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#2f6bff">
 <title>리스크관리 적응형 퀴즈 · 농협 리스크관리전문역 6기</title>
-<meta name="app-version" content="v2.8.2 · 과목 허브에서 📝 이 과목 오답노트 바로 열기·과목별 오답 집중 풀기">
+<meta name="app-version" content="v2.8.3 · 문제 화면에 ⏭️ 건너뛰기 버튼 추가(기록 없이 다음 문제로)">
 <style>
   /* ============ 테마 변수 ============ */
   :root{
@@ -220,12 +220,16 @@
     font-size:12.5px; color:var(--brand); font-weight:700; letter-spacing:-.2px;}
   .quiz-actions{display:grid; gap:8px; margin-top:12px;}
   .quiz-actions .row{display:grid; grid-template-columns:1fr 1fr; gap:8px;}
-  /* 🚫 이 문제 제외 */
-  .qexcl-row{display:flex; justify-content:center; margin-top:14px;}
-  .qexcl-btn{min-height:40px; padding:8px 15px; border-radius:11px; border:1px solid var(--line);
-    background:transparent; color:var(--sub); font-family:inherit; font-size:12.5px; font-weight:700;
-    letter-spacing:-.2px; cursor:pointer;}
-  .qexcl-btn:active{background:var(--bg2);}
+  /* ⏭️ 건너뛰기 · 🚫 이 문제 제외 — 390px 모바일에서도 두 버튼이 한 줄에 들어간다 */
+  .qexcl-row{display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:14px;}
+  .qskip-btn,.qexcl-btn{display:flex; align-items:center; justify-content:center; gap:3px; min-width:0;
+    min-height:42px; padding:8px 6px; border-radius:11px; border:1px solid var(--line);
+    font-family:inherit; font-size:12.5px; font-weight:700; letter-spacing:-.3px; cursor:pointer;
+    white-space:nowrap; overflow:hidden;}
+  .qskip-btn{background:var(--bg2); color:var(--ink);}
+  .qexcl-btn{background:transparent; color:var(--sub);}
+  .qskip-btn:active,.qexcl-btn:active{border-color:var(--brand);}
+  @media (max-width:360px){ .qskip-btn,.qexcl-btn{font-size:11.5px; letter-spacing:-.4px; padding:8px 3px;} }
   .exclwrap{margin-top:16px;}
   .exclacc{background:var(--card); border:1px solid var(--line); border-radius:14px; box-shadow:var(--shadow-sm); overflow:hidden;}
   .exclacc>summary{list-style:none; cursor:pointer; display:flex; align-items:center; justify-content:space-between;
@@ -531,6 +535,7 @@
       <div id="qFeedback" aria-live="polite"></div>
       <div class="quiz-actions" id="qActions"></div>
       <div class="qexcl-row" id="qExclRow" hidden>
+        <button class="qskip-btn" id="qSkipBtn" type="button" title="정답·오답 기록 없이 다음 문제로">⏭️ 건너뛰기</button>
         <button class="qexcl-btn" id="qExcludeBtn" type="button">🚫 이 문제 제외</button>
       </div>
     </div>
@@ -723,7 +728,7 @@
 
     <input type="file" id="fileRestore" accept="application/json,.json" style="display:none">
     <input type="file" id="fileQuestions" accept="application/json,.json" style="display:none">
-    <p class="footnote" id="storageNote">리스크관리 적응형 퀴즈 v2.8.2 · 과목 허브의 📝 이 과목 오답노트 · 과목별 오답 집중 풀기<br>학습 기록과 API 키는 이 기기 브라우저에만 저장됩니다.</p>
+    <p class="footnote" id="storageNote">리스크관리 적응형 퀴즈 v2.8.3 · 문제 화면의 ⏭️ 건너뛰기(기록 없이 다음 문제) · 📝 이 과목 오답노트<br>학습 기록과 API 키는 이 기기 브라우저에만 저장됩니다.</p>
   </section>
 
   <!-- ================= 사용법 ================= -->
@@ -4850,7 +4855,7 @@ function startSession(mode, subject){
   session = {
     mode: mode, subject: subject || null,
     target: (mode === 'wrong') ? Infinity : (mode === 'single' ? 1 : store.settings.size),
-    queue: [], recent: [], count: 0, correct: 0, mastered: 0,
+    queue: [], recent: [], count: 0, correct: 0, mastered: 0, skipped: 0,
     answered: false, instance: null, history: [], finished: false
   };
   showScreen('quiz');
@@ -4996,7 +5001,7 @@ function startAiSession(subjectId){
     return;
   }
   session = {
-    mode:'ai', subject:sid, target:5, queue:[], recent:[], count:0, correct:0, mastered:0,
+    mode:'ai', subject:sid, target:5, queue:[], recent:[], count:0, correct:0, mastered:0, skipped:0,
     answered:false, instance:null, history:[], finished:false, loading:true, aiError:'', aiErrorSeed:'', aiFallbackUsed:0
   };
   showScreen('quiz');
@@ -5280,9 +5285,33 @@ function excludeCurrentQuestion(){
   serveNext();
 }
 
+/* ⏭️ 건너뛰기 — 정답·오답을 기록하지 않고 다음 문제로 넘어간다.
+   오답노트·마스터(status/streak)·제외 목록(store.excluded) 어디에도 남기지 않고, 세션 문제 수만 한 칸 넘긴다.
+   · 아직 답을 고르기 전: 아무 기록 없이 다음 문제(마지막 문제면 결과 화면)로. 결과의 푼 문항·정답률에서도 뺀다.
+   · 이미 답을 제출해 해설이 뜬 상태: 다음 문제 버튼과 똑같이 동작한다(중복 집계 없음). */
+function skipCurrentQuestion(){
+  if (!session || session.finished || !session.instance) return;
+  if (session.answered){ serveNext(); return; }      /* 해설 화면에서는 그냥 다음 문제로 */
+  session.skipped = (session.skipped || 0) + 1;
+  session.count += 1;                                  /* 진행만 넘김 — correct·history·store 기록 없음 */
+  if (session.mode === 'single'){
+    toast('⏭️ 건너뛰었어요 · 기록에는 남기지 않았어요');
+    goHome();
+    return;
+  }
+  toast('⏭️ 건너뛰었어요 · 오답노트에 남기지 않아요');
+  serveNext();
+}
+
 function todayKey(){
   const d = new Date();
   return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+}
+
+/* 세션에서 실제로 답을 고른 문항 수 — ⏭️ 건너뛴 문제는 빼고 센다(정답률·결과의 푼 문항) */
+function answeredCount(){
+  if (!session) return 0;
+  return Math.max(0, (session.count || 0) - (session.skipped || 0));
 }
 
 function finishSession(empty){
@@ -5737,14 +5766,22 @@ function renderQuiz(isFeedback){
     }
   }
 
-  /* 🚫 이 문제 제외 — 내장 문항(선다·O/X·계산)은 물론 AI 변형 문제에서도 그대로 쓸 수 있다(AI 변형은 원본까지 제외) */
+  /* ⏭️ 건너뛰기 · 🚫 이 문제 제외 — 내장 문항(선다·O/X·계산)은 물론 AI 변형 문제에서도 그대로 쓸 수 있다
+     (AI 변형을 제외하면 그 원본까지 제외). 두 버튼이 390px 한 줄에 나란히 들어간다. */
   const exRow = $('#qExclRow');
   const exBtn = $('#qExcludeBtn');
+  const skBtn = $('#qSkipBtn');
   const exOrigin = inst.ai ? originOf(inst.baseId) : '';
   if (exRow) exRow.hidden = !inst;
+  if (skBtn){
+    skBtn.disabled = false;
+    skBtn.title = session.answered ? '다음 문제로' : '정답·오답 기록 없이 다음 문제로';
+    skBtn.onclick = () => skipCurrentQuestion();
+  }
   if (exBtn){
     exBtn.disabled = false;
-    exBtn.textContent = (inst.ai && exOrigin) ? '🚫 이 문제 제외 (원본 문제까지)' : '🚫 이 문제 제외';
+    exBtn.textContent = (inst.ai && exOrigin) ? '🚫 원본까지 제외' : '🚫 이 문제 제외';
+    exBtn.title = (inst.ai && exOrigin) ? '이 AI 변형이 나온 원본 문제까지 제외합니다' : '이 문제를 출제·오답노트에서 뺍니다(과목 화면에서 복구 가능)';
     exBtn.onclick = () => excludeCurrentQuestion();
   }
 
@@ -5753,7 +5790,8 @@ function renderQuiz(isFeedback){
   const total = visIds.length;
   const m = masteredCount(visIds);
   const exN = allVisIds.length - total;
-  const acc = session.count ? Math.round(session.correct / session.count * 100) : 0;
+  const ansN = answeredCount();
+  const acc = ansN ? Math.round(session.correct / ansN * 100) : 0;
   $('#quizFoot').textContent = '정답률 ' + acc + '% · 전체 마스터 ' + Math.round(m / total * 100) + '% (' + m + '/' + total + ')'
     + (exN ? ' · ' + exN + '문항 제외' : '');
 }
@@ -5846,7 +5884,8 @@ function pickSibling(id){
 
 function renderResult(){
   if (!session) return;
-  const n = session.count;
+  const n = answeredCount();                       /* 푼 문항 = 답을 고른 문항만 (⏭️ 건너뛴 문제 제외) */
+  const skippedN = session.skipped || 0;
   const acc = n ? Math.round(session.correct / n * 100) : 0;
   $('#resultPct').textContent = acc + '%';
   $('#resultCount').textContent = n;
@@ -5855,15 +5894,16 @@ function renderResult(){
 
   let emoji = '💪', title = '한 세션 완료!', sub = '틀린 문제는 다음에 또 만나요';
   if (session.empty){ emoji = '✨'; title = '오답이 없어요'; sub = '지금은 마스터하지 못한 오답이 없습니다'; }
-  else if (n > 0 && acc === 100){ emoji = '🏆'; title = '전부 정답!'; sub = '이 감각 그대로 시험장까지'; }
+  else if (n > 0 && acc === 100 && !skippedN){ emoji = '🏆'; title = '전부 정답!'; sub = '이 감각 그대로 시험장까지'; }
   else if (acc >= 80){ emoji = '🎉'; title = '좋아요, 합격권!'; sub = '오답만 한 번 더 돌리면 완벽'; }
   else if (acc >= 60){ emoji = '👍'; title = '괜찮아요'; sub = '오답 집중 모드로 한 바퀴 더'; }
   if (session.mode === 'ai'){
     const subjR = session.subject ? SUBJECTS.filter(s => s.id === session.subject)[0] : null;
-    emoji = (n > 0 && acc === 100) ? '🏆' : (acc >= 60 ? '🎉' : '💪');
+    emoji = (n > 0 && acc === 100 && !skippedN) ? '🏆' : (acc >= 60 ? '🎉' : '💪');
     title = 'AI 실전 변형 완료!';
     sub = (subjR ? subjR.short + ' · ' : '') + 'AI 문제 ' + n + '개 — 한 세션 더 누르면 새 문제로 이어집니다';
   }
+  if (skippedN) sub += ' · ⏭️ 건너뛴 ' + skippedN + '문항은 기록에 남기지 않았어요';
   $('#resultEmoji').textContent = emoji;
   $('#resultTitle').textContent = title;
   $('#resultSub').textContent = sub;
@@ -5961,7 +6001,7 @@ function renderNote(){
       const dt = item.querySelector('details');
       if (dt) dt.addEventListener('click', e => e.stopPropagation());
       item.addEventListener('click', () => {
-        session = { mode:'single', subject:null, target:1, queue:[{ id:id, after:0 }], recent:[], count:0, correct:0, mastered:0,
+        session = { mode:'single', subject:null, target:1, queue:[{ id:id, after:0 }], recent:[], count:0, correct:0, mastered:0, skipped:0,
           answered:false, instance:null, history:[], finished:false };
         showScreen('quiz'); serveNext();
       });
@@ -5974,7 +6014,7 @@ function renderSettings(){
   const note = $('#storageNote');
   if (note){
     note.innerHTML = STORAGE_OK
-      ? '리스크관리 적응형 퀴즈 v2.8.2 · 과목 허브의 📝 이 과목 오답노트 · 과목별 오답 집중 풀기<br>1주차 3과목은 자료 보존 · 설정에서 표시 on/off · 학습 기록과 API 키는 이 기기 브라우저에만 저장됩니다.'
+      ? '리스크관리 적응형 퀴즈 v2.8.3 · 문제 화면의 ⏭️ 건너뛰기(기록 없이 다음 문제) · 📝 이 과목 오답노트<br>1주차 3과목은 자료 보존 · 설정에서 표시 on/off · 학습 기록과 API 키는 이 기기 브라우저에만 저장됩니다.'
       : '⚠️ 이 브라우저에서는 기록 저장이 막혀 있어요.<br>앱은 그대로 쓸 수 있지만, 창을 닫으면 진도가 사라집니다.';
   }
   document.querySelectorAll('#themeSeg button').forEach(b => {
@@ -6376,7 +6416,7 @@ window.__quiz = {
   showScreen, renderHome, renderQuiz, renderSettings,
   AI_INSTANCES, aiModel, aiKeyPresent, aiGenerateVariant, aiVariantFromFeedback,
   aiOpenIds, saveAiToBank, hydrateAiBank,
-  isExcluded, excludeQuestion, restoreQuestion, excludeCurrentQuestion, originOf, excludedAiIds,
+  isExcluded, excludeQuestion, restoreQuestion, excludeCurrentQuestion, skipCurrentQuestion, answeredCount, originOf, excludedAiIds,
   aiNormalize, aiParseJson, aiBody, aiPromptFor, aiErrorText, aiTestConnection,
   startAiSession, serveNextAi, aiRetrySeed, aiFallbackNow, gotoAiKeySettings, aiSeedPool,
   setTheme(t){ store.settings.theme = t; applyTheme(); },
