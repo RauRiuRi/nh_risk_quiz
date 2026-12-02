@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#2f6bff">
 <title>리스크관리 적응형 퀴즈 · 농협 리스크관리전문역 6기</title>
-<meta name="app-version" content="v2.11 · 「시장리스크 및 신용리스크」 과목 추가(핵심요약 8장 · 36문항) — 2주차 8과목 전 과목 탑재">
+<meta name="app-version" content="v2.12 · 과목 허브에 「전체 문제 풀기」 추가 — 이 과목 전 문항을 한 세션에 한 번씩">
 <style>
   /* ============ 테마 변수 ============ */
   :root{
@@ -129,6 +129,8 @@
   .hub-btn.ai.need-key span{color:var(--brand); opacity:.8;}
   .hub-btn.note{border-color:var(--bad-line); background:var(--bad-bg);}
   .hub-btn.note b{color:var(--bad);}
+  .hub-btn.all{border-color:var(--brand-soft);}
+  .hub-btn.all b{color:var(--brand);}
   .hub-btn:disabled{opacity:.55; cursor:default; box-shadow:none; background:var(--bg2); border-color:var(--line);}
   .hub-btn:disabled b{color:var(--sub);}
   .hub-btn:disabled:active{transform:none;}
@@ -497,6 +499,9 @@
       <button class="hub-btn" id="subjQuiz" type="button">
         <i>📝</i><span style="flex:1"><b>문제 풀기</b><span id="subjQuizHint">이 과목 적응형 문제로 학습</span></span>
       </button>
+      <button class="hub-btn all" id="subjAll" type="button">
+        <i>📚</i><span style="flex:1"><b>전체 문제 풀기</b><span id="subjAllHint">이 과목 전체 문항 한 번에 풀기</span></span>
+      </button>
       <button class="hub-btn ai" id="subjAi" type="button">
         <i>🤖</i><span style="flex:1"><b>AI 실전 변형</b><span id="subjAiHint">Gemini가 이 과목 문항으로 새 문제 5개</span></span>
       </button>
@@ -728,7 +733,7 @@
 
     <input type="file" id="fileRestore" accept="application/json,.json" style="display:none">
     <input type="file" id="fileQuestions" accept="application/json,.json" style="display:none">
-    <p class="footnote" id="storageNote">리스크관리 적응형 퀴즈 v2.11 · 「시장리스크 및 신용리스크」 핵심요약 8장 · 36문항 추가 — 2주차 8과목 완성<br>학습 기록과 API 키는 이 기기 브라우저에만 저장됩니다.</p>
+    <p class="footnote" id="storageNote">리스크관리 적응형 퀴즈 v2.12 · 과목 허브에 「전체 문제 풀기」 추가 — 이 과목 전 문항을 한 세션에<br>학습 기록과 API 키는 이 기기 브라우저에만 저장됩니다.</p>
   </section>
 
   <!-- ================= 사용법 ================= -->
@@ -755,6 +760,16 @@
         홈의 <b>📘 핵심 요약</b>에서 과목별 요약 카드와 표를 봅니다. 위쪽 칩으로 과목을 바꾸고,
         검색창에 <b>신용조사</b>·<b>18등급</b>처럼 키워드를 넣으면 모든 과목 요약에서 찾아 줍니다.<br>
         설정에서 <b>1주차 과목 보기</b>를 켜면 지난주 3과목 요약도 함께 나옵니다.
+      </p>
+    </div>
+
+    <div class="card set-group">
+      <h4>📚 전체 문제 풀기</h4>
+      <p style="font-size:13.5px; margin:0; line-height:1.75; letter-spacing:-.3px">
+        홈에서 과목 카드를 열면 <b>📝 문제 풀기</b> 바로 아래에 <b>📚 전체 문제 풀기 (N문항)</b>가 있어요.
+        설정한 10문항이 아니라 그 과목의 <b>제외하지 않은 전 문항</b>을 섞은 순서로 한 번씩 쭉 돌립니다.
+        풀다 틀린 문제는 오답노트·오답 집중에 그대로 쌓이고, 연속 2정답이면 마스터가 됩니다.
+        건너뛰기·이 문제 제외·변형 문제·AI 새 변형도 그대로 쓸 수 있어요.
       </p>
     </div>
 
@@ -5873,11 +5888,33 @@ let session = null;
 let pendingFeedback = false;
 
 function startSession(mode, subject){
+  if (mode === 'all'){ startAllSession(subject); return; }
   session = {
     mode: mode, subject: subject || null,
     target: (mode === 'wrong') ? Infinity : (mode === 'single' ? 1 : store.settings.size),
     queue: [], recent: [], count: 0, correct: 0, mastered: 0, skipped: 0,
     answered: false, instance: null, history: [], finished: false
+  };
+  showScreen('quiz');
+  serveNext();
+}
+
+/* 📚 전체 문제 풀기 — 이 과목의 제외되지 않은 전 문항을 한 세션에 한 번씩, 섞은 순서로 출제한다.
+   · 모드 'all': 가중치·반복 출제 없이 allQueue를 앞에서부터 하나씩 꺼낸다.
+   · 오답은 그 자리에서 기록되고(오답노트·오답 집중) 이 세션에서 다시 돌려지지 않는다.
+   · 해설에서 고른 🔀 변형 문제·🤖 AI 새 변형은 queue로 한 문제 더 나간다. */
+function startAllSession(subject){
+  const sid = subject || currentSubject;
+  const ids = activeIds(idsOfSubject(sid)).filter(isVisibleId);
+  if (!ids.length){
+    toast('이 과목에는 출제할 문항이 없어요');
+    return;
+  }
+  session = {
+    mode:'all', subject:sid, target:ids.length,
+    queue:[], recent:[], count:0, correct:0, mastered:0, skipped:0,
+    answered:false, instance:null, history:[], finished:false,
+    loading:false, allQueue: shuffle(ids.slice()), allTotal: ids.length, allServed: 0, fromQueue: false
   };
   showScreen('quiz');
   serveNext();
@@ -5928,8 +5965,9 @@ function pickFromPool(){
 
 function maybeVariant(id){
   if (!store.settings.variantCycle) return id;
-  /* 변형 순환은 일반 학습에서만. 오답 집중·단일 문제는 같은 문제를 반복해야 마스터가 됨 */
-  if (session && (session.mode === 'wrong' || session.mode === 'single')) return id;
+  /* 변형 순환은 일반 학습에서만. 오답 집중·단일 문제는 같은 문제를 반복해야 마스터가 됨
+     전체 풀기는 이 과목 전 문항을 하나씩 돌아야 하므로 다른 문항으로 바꾸지 않는다 */
+  if (session && (session.mode === 'wrong' || session.mode === 'single' || session.mode === 'all')) return id;
   const base = BY_ID[id];
   if (!base) return id;                 // 템플릿은 변형 없음
   const p = prog(id);
@@ -5949,7 +5987,7 @@ let serveToken = 0;
 async function serveNextInner(){
   if (!session || session.finished) return;
   if (session.mode === 'ai') return serveNextAi();
-  if (session.count >= session.target){ return finishSession(); }
+  if (session.mode !== 'all' && session.count >= session.target){ return finishSession(); }
 
   const token = ++serveToken;
 
@@ -5965,10 +6003,25 @@ async function serveNextInner(){
       id = cand; fromRetry = true; session.queue.splice(i, 1); break;
     }
   }
+  /* 전체 풀기: 큐에 사용자가 고른 변형 문제가 없으면 전체 목록에서 다음 문항을 꺼낸다 */
+  if (!id && session.mode === 'all'){
+    while (session.allQueue && session.allQueue.length){
+      const cand = session.allQueue.shift();
+      if (!isVisibleId(cand)) continue;
+      id = cand; session.allServed = (session.allServed || 0) + 1; break;
+    }
+    if (!id){ return finishSession(); }
+  }
+  /* 사용자가 고른 변형 문항이 아직 전체 목록에 남아 있으면 두 번 나오지 않도록 뺀다 */
+  if (session.mode === 'all' && fromRetry && id && session.allQueue){
+    const qi = session.allQueue.indexOf(id);
+    if (qi >= 0){ session.allQueue.splice(qi, 1); session.allTotal = Math.max(session.allServed || 0, session.allTotal - 1); }
+  }
   if (!id) id = pickFromPool();
   if (!id){ return finishSession(true); }
 
   id = maybeVariant(id);
+  session.fromQueue = !!fromRetry;
   session.recent.push(id);
   session.answered = false;
   session.answeredChoice = null;
@@ -5980,7 +6033,7 @@ async function serveNextInner(){
 
   /* 오답 재출제인데 'AI 변형 우선'이 켜져 있으면 같은 개념을 AI로 새로 만든다.
      진행도(연속 정답 등)는 원래 문항 id에 그대로 기록된다. 실패하면 내장 변형으로 이어진다. */
-  const wantAi = fromRetry && aiEnabled() && !AI_INSTANCES[id] && !isTemplateId(id);
+  const wantAi = fromRetry && session.mode !== 'all' && aiEnabled() && !AI_INSTANCES[id] && !isTemplateId(id);
   if (wantAi){
     session.loading = true;
     renderQuiz();
@@ -6250,7 +6303,8 @@ function answer(choice){
     p.lastPickTxt = (inst.opts && inst.opts[choice] != null) ? String(inst.opts[choice]) : '';
     p.lastPickAt = Date.now();
     if (inst.ai) saveAiToBank(inst);                   /* AI 변형 오답은 문항 자체를 영구 저장 */
-    insertRetry(inst.baseId);
+    /* 전체 풀기는 전 문항을 한 번씩 쭉 도는 모드 — 이 세션 안에서 같은 문제를 다시 돌리지 않는다 */
+    if (session.mode !== 'all') insertRetry(inst.baseId);
   }
   if (p.status === 'master' && beforeStatus !== 'master') session.mastered += 1;
 
@@ -6297,6 +6351,21 @@ function excludeCurrentQuestion(){
     if (inst.ai && originOf(cand) === targetId) return false;
     return true;
   });
+  /* 전체 풀기: 아직 안 푼 문항이면 전체 목록에서 빼고 진행 분모(allTotal)도 함께 줄인다 */
+  if (session.mode === 'all' && session.allQueue){
+    const before = session.allQueue.length;
+    session.allQueue = session.allQueue.filter(x => x !== targetId && x !== selfId);
+    const removed = before - session.allQueue.length;
+    if (removed){
+      session.allTotal = Math.max(0, session.allTotal - removed);
+    } else if (!session.answered && !inst.ai){
+      /* 지금 화면의 문항을 답하기 전에 제외 — 출제 칸도 하나 줄인다 */
+      session.allServed = Math.max(0, (session.allServed || 0) - 1);
+      session.allTotal = Math.max(session.allServed, session.allTotal - 1);
+    } else {
+      session.allTotal = Math.max(session.allServed || 0, session.allTotal - 1);
+    }
+  }
   if (already){
     toast('이미 제외된 문제예요 — 과목 화면에서 복구할 수 있어요');
   } else {
@@ -6454,6 +6523,12 @@ function renderSubject(){
   const chapters = (SUMMARIES[s.id] || []).length;
   setText('#subjSummaryHint', chapters ? '이 과목 요약·표 바로 보기 · ' + chapters + '장' : '이 과목 요약 보기');
   setText('#subjQuizHint', '이 과목 ' + store.settings.size + '문항 적응형 학습');
+  /* 📚 전체 문제 풀기 — 제외하지 않은 이 과목 전 문항 수를 동적으로 */
+  const allBtn = $('#subjAll');
+  if (allBtn) allBtn.disabled = (st.total === 0);
+  setText('#subjAllHint', st.total
+    ? '이 과목 전체 ' + st.total + '문항 한 번에 풀기'
+    : '이 과목에 풀 수 있는 문항이 없어요');
   const ai = $('#subjAi');
   if (ai) ai.classList.toggle('need-key', !aiKeyPresent());
   setText('#subjAiHint', aiKeyPresent()
@@ -6656,14 +6731,26 @@ function renderQuiz(isFeedback){
     : session.mode === 'calc' ? '계산 문제 연습'
     : session.mode === 'ai' ? 'AI 실전 변형'
     : session.mode === 'single' ? '단일 문제'
+    : session.mode === 'all' ? '전체 풀기'
     : session.mode === 'subject' ? '과목 학습' : '적응형 학습';
   const subjShort = session.subject ? ((SUBJECTS.filter(s => s.id === session.subject)[0] || {}).short || '') : '';
 
   $('#quizSubject').textContent = (subj ? subj.name : inst.s) + ' · ' + (STATUS_LABEL[p.status] || '신규');
-  $('#quizMode').textContent = modeLabel + (session.mode === 'ai' && subjShort ? ' · ' + subjShort + ' 집중' : '') + (session.mode === 'wrong' ? ' · 무한 반복' + (subjShort ? ' · ' + subjShort : '') : '');
-  $('#quizCount').textContent = (session.count + 1) + ' / ' + (session.target === Infinity ? '∞' : session.target);
-  const pct = session.target === Infinity ? Math.min(100, (session.count % 10) * 10) : Math.min(100, session.count / session.target * 100);
-  $('#quizBar').style.width = pct + '%';
+  if (session.mode === 'all'){
+    /* 과목명은 위 줄에, 모드 라벨은 '전체 풀기 · N문항'으로 */
+    $('#quizMode').textContent = '전체 풀기 · ' + session.allTotal + '문항';
+  } else {
+    $('#quizMode').textContent = modeLabel + (session.mode === 'ai' && subjShort ? ' · ' + subjShort + ' 집중' : '') + (session.mode === 'wrong' ? ' · 무한 반복' + (subjShort ? ' · ' + subjShort : '') : '');
+  }
+  if (session.mode === 'all'){
+    const shown = Math.min(session.allTotal, (session.allServed || 0) + (session.fromQueue ? 1 : 0));
+    $('#quizCount').textContent = shown + ' / ' + session.allTotal;
+    $('#quizBar').style.width = Math.min(100, shown / Math.max(1, session.allTotal) * 100) + '%';
+  } else {
+    $('#quizCount').textContent = (session.count + 1) + ' / ' + (session.target === Infinity ? '∞' : session.target);
+    const pct = session.target === Infinity ? Math.min(100, (session.count % 10) * 10) : Math.min(100, session.count / session.target * 100);
+    $('#quizBar').style.width = pct + '%';
+  }
 
   const badges = [];
   badges.push('<span class="pill gray">' + (TYPE_LABEL[inst.t] || '문제') + '</span>');
@@ -6738,7 +6825,9 @@ function renderQuiz(isFeedback){
       (ok ? '' : '<p class="fb-answer">' + (inst.t === 'ox' ? '정답은 ' + inst.opts[inst.ans] : '정답은 (' + (inst.ans + 1) + ') ' + escapeHtml(inst.opts[inst.ans])) + '</p>') +
       (inst.exp ? '<p class="fb-exp">' + escapeHtml(inst.exp) + '</p>' : '') +
       (inst.point ? '<div class="fb-point">📌 교재 포인트 · ' + escapeHtml(inst.point) + '</div>' : '') +
-      (!ok ? '<div class="fb-note">이 문제는 3~5문제 뒤에 다시 나옵니다. 연속 2번 맞히면 졸업!</div>' : '') +
+      (!ok ? '<div class="fb-note">' + (session.mode === 'all'
+          ? '이 문제는 오답노트에 쌓였어요. 연속 2번 맞히면 졸업!'
+          : '이 문제는 3~5문제 뒤에 다시 나옵니다. 연속 2번 맞히면 졸업!') + '</div>' : '') +
       (ok && statusNow === 'once' ? '<div class="fb-note">한 번 더 맞히면 마스터가 됩니다.</div>' : '') +
       (ok && statusNow === 'master' ? '<div class="fb-note">🎓 마스터! 오답 큐에서 빠졌습니다.</div>' : '');
     fb.appendChild(box);
@@ -6746,7 +6835,9 @@ function renderQuiz(isFeedback){
       try { box.scrollIntoView({ behavior:'smooth', block:'nearest' }); } catch(e){}
     });
 
-    const last = session.count >= session.target;
+    const last = session.mode === 'all'
+      ? (session.allQueue.length === 0 && session.queue.length === 0)
+      : session.count >= session.target;
     const nextLabel = last ? '결과 보기' : (session.mode === 'wrong' ? '다음 문제 (무한 반복)' : '다음 문제');
     const next = document.createElement('button');
     next.className = 'btn primary';
@@ -6931,6 +7022,11 @@ function renderResult(){
     title = 'AI 실전 변형 완료!';
     sub = (subjR ? subjR.short + ' · ' : '') + 'AI 문제 ' + n + '개 — 한 세션 더 누르면 새 문제로 이어집니다';
   }
+  if (session.mode === 'all' && !session.empty){
+    emoji = (n > 0 && acc === 100 && !skippedN) ? '🏆' : (acc >= 80 ? '🎉' : '💪');
+    title = (n > 0 && acc === 100 && !skippedN) ? '전체 문항 전부 정답!' : '전체 문항 완주!';
+    sub = '이 과목 전체 ' + session.allTotal + '문항을 한 바퀴 돌았어요 · 오답은 오답노트에서 다시';
+  }
   if (skippedN) sub += ' · ⏭️ 건너뛴 ' + skippedN + '문항은 기록에 남기지 않았어요';
   $('#resultEmoji').textContent = emoji;
   $('#resultTitle').textContent = title;
@@ -7042,7 +7138,7 @@ function renderSettings(){
   const note = $('#storageNote');
   if (note){
     note.innerHTML = STORAGE_OK
-      ? '리스크관리 적응형 퀴즈 v2.11 · 「시장리스크 및 신용리스크」 핵심요약 8장 · 36문항 추가 — 2주차 8과목 완성<br>1주차 3과목은 자료 보존 · 설정에서 표시 on/off · 학습 기록과 API 키는 이 기기 브라우저에만 저장됩니다.'
+      ? '리스크관리 적응형 퀴즈 v2.12 · 과목 허브에 「전체 문제 풀기」 추가 — 이 과목 전 문항을 한 세션에<br>1주차 3과목은 자료 보존 · 설정에서 표시 on/off · 학습 기록과 API 키는 이 기기 브라우저에만 저장됩니다.'
       : '⚠️ 이 브라우저에서는 기록 저장이 막혀 있어요.<br>앱은 그대로 쓸 수 있지만, 창을 닫으면 진도가 사라집니다.';
   }
   document.querySelectorAll('#themeSeg button').forEach(b => {
@@ -7195,6 +7291,7 @@ function bindEvents(){
     showScreen('summary');
   });
   $('#subjQuiz').addEventListener('click', () => { if (currentSubject) startSession('subject', currentSubject); });
+  $('#subjAll').addEventListener('click', () => { if (currentSubject) startSession('all', currentSubject); });
   $('#subjAi').addEventListener('click', () => { if (currentSubject) startAiSession(currentSubject); });
   $('#subjNoteBtn').addEventListener('click', () => {
     if (!currentSubject) return;
