@@ -447,7 +447,7 @@
     </div>
 
     <div class="section-title">
-      <h3>과목별 학습</h3><span id="subjectLine">2주차 8과목 · 5과목 탑재</span>
+      <h3>과목별 학습</h3><span id="subjectLine">2주차 8과목 · 6과목 탑재</span>
     </div>
     <div class="subjects" id="subjectList"></div>
 
@@ -468,7 +468,7 @@
       <button class="btn" id="openHelp"><i>❓</i>사용법</button>
     </div>
 
-    <p class="footnote" id="footNote">2주차 나머지 3과목은 교재·녹음을 주시면 바로 탑재해요.<br>1주차 3과목은 설정에서 켜면 다시 보입니다.</p>
+    <p class="footnote" id="footNote">2주차 나머지 2과목은 교재·녹음을 주시면 바로 탑재해요.<br>1주차 3과목은 설정에서 켜면 다시 보입니다.</p>
   </section>
 
   <!-- ================= 과목 상세(허브) ================= -->
@@ -722,7 +722,7 @@
     <div class="card set-group">
       <h4>교재·녹음</h4>
       <div class="set-row">
-        <div><div class="label">2주차 진행 상황</div><div class="desc">신용평가모형 · 유동성·금리·운영 · 바젤과 리스크관리 · ALM 시뮬레이션 · 농축협 외부운용의 이해 탑재 완료 · 나머지 3과목은 교재 사진·녹음을 주시면 바로 추가됩니다</div></div>
+        <div><div class="label">2주차 진행 상황</div><div class="desc">신용평가모형 · 유동성·금리·운영 · 종합수익관리 · 바젤과 리스크관리 · ALM 시뮬레이션 · 농축협 외부운용의 이해 탑재 완료 · 나머지 2과목은 교재 사진·녹음을 주시면 바로 추가됩니다</div></div>
       </div>
     </div>
 
@@ -5913,12 +5913,16 @@ function renderHome(){
   const calcBtn = $('#startCalc');
   /* 1주차를 숨겨도 2주차(s5) 계산 문제가 있으므로, 보이는 계산 템플릿이 하나라도 있으면 노출 */
   if (calcBtn) calcBtn.style.display = TEMPLATES.some(t => isVisibleId(t.id)) ? '' : 'none';
+  const w2 = SUBJECTS.filter(s => s.week === 2);
+  const w2ready = w2.filter(s => s.ready || idsOfSubject(s.id).length).length;
   const subjLine = $('#subjectLine');
-  if (subjLine) subjLine.textContent = showWeek1() ? '1주차 3과목 + 2주차 8과목' : '2주차 8과목 · 5과목 탑재';
+  if (subjLine) subjLine.textContent = showWeek1()
+    ? '1주차 3과목 + 2주차 ' + w2.length + '과목 · ' + w2ready + '과목 탑재'
+    : '2주차 ' + w2.length + '과목 · ' + w2ready + '과목 탑재';
   const footEl = $('#footNote');
   if (footEl) footEl.innerHTML = showWeek1()
-    ? '1주차 3과목은 <b>설정 → 1주차 과목 보기</b>에서 언제든 끌 수 있어요.<br>(2주차 나머지 3과목은 교재 주시면 바로 탑재)'
-    : '2주차 나머지 3과목은 교재·녹음을 주시면 바로 탑재해요.<br>1주차 3과목은 설정에서 켜면 다시 보입니다.';
+    ? '1주차 3과목은 <b>설정 → 1주차 과목 보기</b>에서 언제든 끌 수 있어요.<br>(2주차 나머지 ' + (w2.length - w2ready) + '과목은 교재 주시면 바로 탑재)'
+    : '2주차 나머지 ' + (w2.length - w2ready) + '과목은 교재·녹음을 주시면 바로 탑재해요.<br>1주차 3과목은 설정에서 켜면 다시 보입니다.';
 
   /* 과목 목록 — 카드 탭 = 과목 상세(허브) 화면 */
   const list = $('#subjectList');
